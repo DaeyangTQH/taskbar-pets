@@ -1,4 +1,3 @@
 # Đã kiểm thử trên Windows 11, Python 3.11.9 với đúng các phiên bản dưới đây.
 # PySide6-Essentials chứa QtCore/QtGui/QtWidgets, nhẹ hơn gói PySide6 đầy đủ.
 PySide6-Essentials==6.12.0
-Pillow==13.0.0

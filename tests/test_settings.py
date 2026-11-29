@@ -47,7 +47,7 @@ def test_invalid_misc_fields():
     )
     assert s.autostart is False
     assert s.floor_offset_px == 200
-    assert s.skin_id == "default_cat"
+    assert s.skin_id == "pixel_cat_1"
     assert s.last_position is None
 
 

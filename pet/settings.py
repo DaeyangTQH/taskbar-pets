@@ -16,7 +16,7 @@ SCHEMA_VERSION = 1
 SIZE_CHOICES = (64, 96, 128, 160)
 SPEED_CHOICES = (0.5, 1.0, 1.5, 2.0)
 FLOOR_OFFSET_RANGE = (-200, 200)
-DEFAULT_SKIN = "default_cat"
+DEFAULT_SKIN = "pixel_cat_1"
 
 
 def _nearest(value: float, choices: tuple) -> Any:

@@ -90,7 +90,7 @@ def test_resolve_directional(tmp_path):
 
 
 def test_resolve_manifest_skin_still_mirrors():
-    skin = load_skin(Path(__file__).resolve().parent.parent / "assets" / "skins" / "default_cat")
+    skin = load_skin(Path(__file__).resolve().parent.parent / "assets" / "skins" / "pixel_cat_1")
     key, _anim, flipped = skin.resolve("walk", -1 if skin.facing == "right" else 1)
     assert key == "walk" and flipped is True
 

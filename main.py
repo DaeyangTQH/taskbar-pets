@@ -8,7 +8,7 @@ import traceback
 from logging.handlers import RotatingFileHandler
 
 from pet import APP_DISPLAY_NAME, APP_NAME, __version__
-from pet.paths import bundled_skins_dir, is_frozen, log_dir, resource_dir, settings_path, user_data_dir, user_skins_dir
+from pet.paths import bundled_skins_dir, is_frozen, log_dir, settings_path, user_data_dir, user_skins_dir
 
 log = logging.getLogger(APP_NAME)
 
@@ -29,17 +29,6 @@ def setup_logging() -> None:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
         handlers=handlers,
     )
-
-
-def ensure_default_assets() -> None:
-    """Khi chạy từ source mà chưa có sprite, tự sinh bằng Pillow."""
-    if (bundled_skins_dir() / "default_cat" / "manifest.json").is_file() or is_frozen():
-        return
-    log.info("Chưa có asset mặc định, đang tạo bằng scripts/generate_assets.py …")
-    sys.path.insert(0, str(resource_dir() / "scripts"))
-    import generate_assets  # noqa: PLC0415
-
-    generate_assets.generate(resource_dir() / "assets")
 
 
 def show_fatal(message: str) -> None:
@@ -83,7 +72,6 @@ def main() -> int:
         return 0
 
     try:
-        ensure_default_assets()
         settings = load_settings(settings_path())
         window = PetWindow(
             settings,

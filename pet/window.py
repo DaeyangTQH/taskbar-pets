@@ -37,7 +37,7 @@ from . import platform_windows as plat
 from .animation import AnimationPlayer
 from .behavior import AIRBORNE_STATES, Pet, PressTracker, State
 from .physics import Bounds, Rect, SpriteExtent, compute_bounds, restore_x
-from .settings import SIZE_CHOICES, SPEED_CHOICES, LastPosition, Settings, save_settings
+from .settings import DEFAULT_SKIN, SIZE_CHOICES, SPEED_CHOICES, LastPosition, Settings, save_settings
 from .codex import ID_PREFIX as CODEX_ID_PREFIX
 from .codex import import_codex_folder, import_codex_zip, imported_pets_dir, is_codex_pet
 from .skins import Skin, SkinError, discover_skins, import_skin, load_skin, skin_display_name
@@ -174,7 +174,7 @@ class PetWindow(QWidget):
 
     def _load_initial_skin(self) -> Skin:
         skins = self._available_skins()
-        candidates = [self.settings.skin_id, "default_cat", *skins.keys()]
+        candidates = [self.settings.skin_id, DEFAULT_SKIN, *skins.keys()]
         errors = []
         for skin_id in dict.fromkeys(candidates):
             path = skins.get(skin_id)

@@ -1,3 +1,5 @@
 -r requirements.txt
+# Pillow chỉ dùng cho script chuyển gói ảnh (scripts/convert_packs.py, preview_sheet.py).
+Pillow==13.0.0
 pytest==9.2.0
 pyinstaller==6.22.3

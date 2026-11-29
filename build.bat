@@ -7,10 +7,6 @@ if not exist ".venv\Scripts\python.exe" (
 )
 ".venv\Scripts\python.exe" -m pip install -r requirements-dev.txt || goto :fail
 
-if not exist "assets\skins\default_cat\manifest.json" (
-    ".venv\Scripts\python.exe" scripts\generate_assets.py || goto :fail
-)
-
 ".venv\Scripts\python.exe" -m pytest -q || goto :fail
 
 ".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --windowed --onedir ^

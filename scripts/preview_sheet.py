@@ -32,7 +32,7 @@ def build(skin_dir: Path, cell: int = 128) -> Image.Image:
 
 
 if __name__ == "__main__":
-    skin = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "assets" / "skins" / "default_cat"
+    skin = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "assets" / "skins" / "pixel_cat_1"
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "build" / "preview_sheet.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     build(skin).save(out)
