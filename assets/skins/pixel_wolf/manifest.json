@@ -1,0 +1,40 @@
+{
+  "id": "pixel_wolf",
+  "name": "Sói pixel",
+  "frame_size": [
+    56,
+    56
+  ],
+  "foot_anchor": [
+    28.0,
+    55
+  ],
+  "facing": "left",
+  "pixel_art": true,
+  "animations": {
+    "idle": {
+      "fps": 1,
+      "loop": true
+    },
+    "walk": {
+      "fps": 10,
+      "loop": true
+    },
+    "run": {
+      "fps": 12,
+      "loop": true
+    },
+    "jump": {
+      "fps": 10,
+      "loop": false
+    },
+    "fall": {
+      "fps": 8,
+      "loop": true
+    },
+    "react": {
+      "fps": 10,
+      "loop": false
+    }
+  }
+}

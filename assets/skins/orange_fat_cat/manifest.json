@@ -1,0 +1,36 @@
+{
+  "id": "orange_fat_cat",
+  "name": "Mèo cam mập",
+  "frame_size": [
+    256,
+    256
+  ],
+  "foot_anchor": [
+    110.0,
+    250
+  ],
+  "facing": "right",
+  "pixel_art": false,
+  "animations": {
+    "idle": {
+      "fps": 3,
+      "loop": true
+    },
+    "walk": {
+      "fps": 20,
+      "loop": true
+    },
+    "run": {
+      "fps": 30,
+      "loop": true
+    },
+    "jump": {
+      "fps": 12,
+      "loop": false
+    },
+    "fall": {
+      "fps": 10,
+      "loop": true
+    }
+  }
+}

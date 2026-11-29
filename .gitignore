@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.env
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# Mèo mặc định được sinh bởi scripts/generate_assets.py (run.bat / main.py tự tạo khi thiếu)
+assets/skins/default_cat/
+
+# Gói asset tải về để convert (scripts/convert_packs.py) – không đưa lên repo
+downloads/
+
+# Tài liệu đặc tả nội bộ
+DESKTOP_PET_V1.md
+
+# Log
+*.log
+
+# IDE / editor
+.vscode/
+.idea/
+.cursor/
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

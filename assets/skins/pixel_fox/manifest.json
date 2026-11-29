@@ -1,0 +1,36 @@
+{
+  "id": "pixel_fox",
+  "name": "Cáo pixel",
+  "frame_size": [
+    59,
+    59
+  ],
+  "foot_anchor": [
+    28.5,
+    58
+  ],
+  "facing": "left",
+  "pixel_art": true,
+  "animations": {
+    "idle": {
+      "fps": 6,
+      "loop": true
+    },
+    "walk": {
+      "fps": 10,
+      "loop": true
+    },
+    "run": {
+      "fps": 12,
+      "loop": true
+    },
+    "jump": {
+      "fps": 10,
+      "loop": false
+    },
+    "fall": {
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "pixel_cat_2",
+  "name": "Mèo pixel đen",
+  "frame_size": [
+    32,
+    32
+  ],
+  "foot_anchor": [
+    16.5,
+    31
+  ],
+  "facing": "right",
+  "pixel_art": true,
+  "animations": {
+    "idle": {
+      "fps": 8,
+      "loop": true
+    },
+    "walk": {
+      "fps": 10,
+      "loop": true
+    },
+    "run": {
+      "fps": 12,
+      "loop": true
+    },
+    "sleep": {
+      "fps": 1.2,
+      "loop": true
+    },
+    "jump": {
+      "fps": 10,
+      "loop": false
+    },
+    "fall": {
+      "fps": 8,
+      "loop": true
+    },
+    "react": {
+      "fps": 8,
+      "loop": false
+    },
+    "drag": {
+      "fps": 6,
+      "loop": true
+    }
+  }
+}

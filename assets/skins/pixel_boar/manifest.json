@@ -1,0 +1,36 @@
+{
+  "id": "pixel_boar",
+  "name": "Lợn rừng pixel",
+  "frame_size": [
+    54,
+    54
+  ],
+  "foot_anchor": [
+    23.0,
+    53
+  ],
+  "facing": "left",
+  "pixel_art": true,
+  "animations": {
+    "idle": {
+      "fps": 6,
+      "loop": true
+    },
+    "walk": {
+      "fps": 10,
+      "loop": true
+    },
+    "run": {
+      "fps": 12,
+      "loop": true
+    },
+    "jump": {
+      "fps": 10,
+      "loop": false
+    },
+    "fall": {
+      "fps": 8,
+      "loop": true
+    }
+  }
+}
