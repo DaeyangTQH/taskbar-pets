@@ -35,13 +35,14 @@ Only one instance can run at a time. To stop the pet, right-click its tray icon 
 
 ## Build a standalone EXE
 
-Double-click **`build.bat`**. It installs the build dependencies from `requirements-dev.txt` and runs PyInstaller. The result is:
+`build.bat` installs the build dependencies from `requirements-dev.txt` and runs PyInstaller. There are two modes:
 
-```
-dist\DesktopPet\DesktopPet.exe
-```
+| Command | Output | Notes |
+|---|---|---|
+| `build.bat release` | `dist\DesktopPet.exe` | One self-contained file (~47 MB), the one to publish. Starts in about 3 seconds because it unpacks itself to a temporary folder on every launch. |
+| `build.bat` | `dist\DesktopPet\DesktopPet.exe` | A folder; starts in about 1 second. Ship the **whole `dist\DesktopPet` folder**, not just the exe: it needs the `_internal` folder next to it. |
 
-Ship the **whole `dist\DesktopPet` folder** (for example as a zip file), not just the exe: it needs the `_internal` folder next to it.
+Single-file builds made with PyInstaller are sometimes flagged by antivirus software as a false positive. Signing the exe avoids most of that.
 
 ## Usage
 

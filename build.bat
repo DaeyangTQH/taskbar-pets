@@ -2,12 +2,17 @@
 setlocal
 cd /d "%~dp0"
 
+rem build.bat          -> dist\DesktopPet\DesktopPet.exe (thu muc, khoi dong nhanh)
+rem build.bat release  -> dist\DesktopPet.exe (mot file duy nhat de phat hanh)
+set "MODE=--onedir"
+if /i "%~1"=="release" set "MODE=--onefile"
+
 if not exist ".venv\Scripts\python.exe" (
     py -3 -m venv .venv || python -m venv .venv || goto :fail
 )
 ".venv\Scripts\python.exe" -m pip install -r requirements-dev.txt || goto :fail
 
-".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --windowed --onedir ^
+".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --windowed %MODE% ^
     --name DesktopPet ^
     --icon assets\icon.ico ^
     --add-data "assets;assets" ^
@@ -16,8 +21,13 @@ if not exist ".venv\Scripts\python.exe" (
     main.py || goto :fail
 
 echo.
-echo Build xong: dist\DesktopPet\DesktopPet.exe
-echo Hay phan phoi CA THU MUC dist\DesktopPet (hoac file zip cua no), khong chi rieng file exe.
+if "%MODE%"=="--onefile" (
+    echo Build xong: dist\DesktopPet.exe
+    echo Chi can phat hanh dung file exe nay.
+) else (
+    echo Build xong: dist\DesktopPet\DesktopPet.exe
+    echo Hay phan phoi CA THU MUC dist\DesktopPet, khong chi rieng file exe.
+)
 exit /b 0
 
 :fail
