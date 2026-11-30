@@ -1,6 +1,9 @@
 {
   "id": "pixel_rabbit",
-  "name": "Thỏ pixel",
+  "name": {
+    "en": "Pixel rabbit",
+    "vi": "Thỏ pixel"
+  },
   "frame_size": [
     33,
     33

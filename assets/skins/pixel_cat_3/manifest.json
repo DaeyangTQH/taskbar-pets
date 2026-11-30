@@ -1,6 +1,9 @@
 {
   "id": "pixel_cat_3",
-  "name": "Mèo pixel trắng",
+  "name": {
+    "en": "Pixel cat (white)",
+    "vi": "Mèo pixel trắng"
+  },
   "frame_size": [
     32,
     32

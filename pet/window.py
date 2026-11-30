@@ -33,7 +33,9 @@ from PySide6.QtWidgets import (
 )
 
 from . import APP_DISPLAY_NAME
+from . import i18n
 from . import platform_windows as plat
+from .i18n import tr
 from .paths import resource_dir
 from .animation import AnimationPlayer
 from .behavior import AIRBORNE_STATES, Pet, PressTracker, State
@@ -190,7 +192,7 @@ class PetWindow(QWidget):
             except SkinError as exc:
                 errors.append(f"{skin_id}: {exc}")
                 log.error("Lỗi skin %s: %s", skin_id, exc)
-        raise SkinError("Không tải được skin nào.\n" + "\n".join(errors))
+        raise SkinError(tr("err.no_skin_loaded") + "\n" + "\n".join(errors))
 
     def _initial_screen(self) -> QScreen:
         pos = self.settings.last_position
@@ -518,18 +520,18 @@ class PetWindow(QWidget):
         menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
         paused = self.pet.paused
 
-        a = menu.addAction("Vuốt ve")
+        a = menu.addAction(tr("menu.pet"))
         a.triggered.connect(self.pet_click)
-        a = menu.addAction("Nhảy")
+        a = menu.addAction(tr("menu.jump"))
         a.setEnabled(not paused)
         a.triggered.connect(self.pet.jump)
         sleeping = self.pet.state == State.SLEEP
-        a = menu.addAction("Đánh thức" if sleeping else "Ngủ")
+        a = menu.addAction(tr("menu.wake") if sleeping else tr("menu.sleep"))
         a.setEnabled(not paused)
         a.triggered.connect(self._toggle_sleep)
         menu.addSeparator()
 
-        size_menu = menu.addMenu("Kích thước")
+        size_menu = menu.addMenu(tr("menu.size"))
         group = QActionGroup(size_menu)
         for size in SIZE_CHOICES:
             act = size_menu.addAction(f"{size} px")
@@ -538,7 +540,7 @@ class PetWindow(QWidget):
             act.setActionGroup(group)
             act.triggered.connect(lambda _c=False, s=size: self.set_size(s))
 
-        speed_menu = menu.addMenu("Tốc độ")
+        speed_menu = menu.addMenu(tr("menu.speed"))
         group = QActionGroup(speed_menu)
         for speed in SPEED_CHOICES:
             act = speed_menu.addAction(f"{speed:g}x")
@@ -547,7 +549,7 @@ class PetWindow(QWidget):
             act.setActionGroup(group)
             act.triggered.connect(lambda _c=False, v=speed: self.set_speed(v))
 
-        skin_menu = menu.addMenu("Đổi skin / Nhập skin")
+        skin_menu = menu.addMenu(tr("menu.skins"))
         group = QActionGroup(skin_menu)
         skins = self._available_skins()
         codex_ids = [sid for sid in skins if sid.startswith(CODEX_ID_PREFIX)]
@@ -556,30 +558,39 @@ class PetWindow(QWidget):
                 continue
             self._add_skin_action(skin_menu, group, skin_id, path)
         if codex_ids:
-            skin_menu.addSection("Pet Codex")
+            skin_menu.addSection(tr("menu.codex_section"))
             for skin_id in codex_ids:
                 self._add_skin_action(skin_menu, group, skin_id, skins[skin_id])
         skin_menu.addSeparator()
-        skin_menu.addAction("Nhập skin từ thư mục…").triggered.connect(self._import_skin)
-        skin_menu.addAction("Nhập pet Codex (.zip)…").triggered.connect(self._import_codex_zip)
-        skin_menu.addAction("Mở thư mục skin của tôi").triggered.connect(self._open_user_skins)
-        skin_menu.addAction("Mở thư mục pet Codex").triggered.connect(self._open_codex_pets)
+        skin_menu.addAction(tr("menu.import_folder")).triggered.connect(self._import_skin)
+        skin_menu.addAction(tr("menu.import_codex_zip")).triggered.connect(self._import_codex_zip)
+        skin_menu.addAction(tr("menu.open_user_skins")).triggered.connect(self._open_user_skins)
+        skin_menu.addAction(tr("menu.open_codex_pets")).triggered.connect(self._open_codex_pets)
         menu.addSeparator()
 
-        a = menu.addAction("Đi sang màn hình khác")
+        a = menu.addAction(tr("menu.cross_screens"))
         a.setCheckable(True)
         a.setChecked(self.settings.cross_screens)
         a.setEnabled(len(QGuiApplication.screens()) > 1)
         a.triggered.connect(self.set_cross_screens)
-        a = menu.addAction("Tiếp tục" if paused else "Tạm dừng")
+        a = menu.addAction(tr("menu.resume") if paused else tr("menu.pause"))
         a.triggered.connect(self.toggle_pause)
-        a = menu.addAction("Khởi động cùng Windows")
+        a = menu.addAction(tr("menu.autostart"))
         a.setCheckable(True)
         a.setChecked(self.settings.autostart)
         a.setEnabled(plat.IS_WINDOWS)
         a.triggered.connect(self.set_autostart)
+
+        lang_menu = menu.addMenu(tr("menu.language"))
+        group = QActionGroup(lang_menu)
+        for code, label in [(i18n.AUTO, tr("menu.language_auto")), *i18n.LANGUAGES.items()]:
+            act = lang_menu.addAction(label)
+            act.setCheckable(True)
+            act.setChecked(code == self.settings.language)
+            act.setActionGroup(group)
+            act.triggered.connect(lambda _c=False, c=code: self.set_language(c))
         menu.addSeparator()
-        menu.addAction("Thoát").triggered.connect(self.quit)
+        menu.addAction(tr("menu.quit")).triggered.connect(self.quit)
         return menu
 
     def _add_skin_action(self, menu: QMenu, group: QActionGroup, skin_id: str, path: Path) -> None:
@@ -622,17 +633,23 @@ class PetWindow(QWidget):
         self.settings.cross_screens = enabled
         self._save()
 
+    def set_language(self, choice: str) -> None:
+        self.settings.language = choice
+        i18n.set_language(choice)
+        self._update_tray_menu()
+        self._save()
+
     def set_skin(self, skin_id: str) -> None:
         if skin_id == self.skin.id:
             return
         path = self._available_skins().get(skin_id)
         try:
             if path is None:
-                raise SkinError("Không tìm thấy skin")
+                raise SkinError(tr("err.skin_not_found"))
             skin = load_skin(path)
         except SkinError as exc:
             log.error("Đổi skin %s lỗi: %s", skin_id, exc)
-            QMessageBox.warning(None, APP_DISPLAY_NAME, f"Không dùng được skin '{skin_id}':\n{exc}")
+            QMessageBox.warning(None, APP_DISPLAY_NAME, tr("dlg.skin_failed", skin=skin_id, error=exc))
             return
         self._use_skin(skin)
         self._save()
@@ -654,7 +671,7 @@ class PetWindow(QWidget):
         self.update()
 
     def _import_skin(self) -> None:
-        folder = QFileDialog.getExistingDirectory(None, "Chọn thư mục skin (chứa manifest.json hoặc pet.json)")
+        folder = QFileDialog.getExistingDirectory(None, tr("dlg.choose_folder"))
         if not folder:
             return
         bundled = discover_skins(self.skin_roots[0]) if self.skin_roots else {}
@@ -665,25 +682,25 @@ class PetWindow(QWidget):
                 skin = import_skin(Path(folder), self.user_skins, reserved_ids=set(bundled))
         except (SkinError, OSError, ValueError) as exc:
             log.error("Nhập skin lỗi: %s", exc)
-            QMessageBox.warning(None, APP_DISPLAY_NAME, f"Không nhập được skin:\n{exc}")
+            QMessageBox.warning(None, APP_DISPLAY_NAME, tr("dlg.import_failed", error=exc))
             return
         self._use_skin(skin)
         self._save()
-        QMessageBox.information(None, APP_DISPLAY_NAME, f"Đã nhập và chuyển sang skin '{skin.name}'.")
+        QMessageBox.information(None, APP_DISPLAY_NAME, tr("dlg.imported", name=skin.name))
 
     def _import_codex_zip(self) -> None:
-        file, _ = QFileDialog.getOpenFileName(None, "Chọn gói pet Codex", "", "Pet Codex (*.zip)")
+        file, _ = QFileDialog.getOpenFileName(None, tr("dlg.choose_codex_zip"), "", tr("dlg.codex_zip_filter"))
         if not file:
             return
         try:
             skin = import_codex_zip(Path(file))
         except (SkinError, OSError, ValueError) as exc:
             log.error("Nhập pet Codex lỗi: %s", exc)
-            QMessageBox.warning(None, APP_DISPLAY_NAME, f"Không nhập được pet Codex:\n{exc}")
+            QMessageBox.warning(None, APP_DISPLAY_NAME, tr("dlg.import_codex_failed", error=exc))
             return
         self._use_skin(skin)
         self._save()
-        QMessageBox.information(None, APP_DISPLAY_NAME, f"Đã nhập và chuyển sang pet '{skin.name}'.")
+        QMessageBox.information(None, APP_DISPLAY_NAME, tr("dlg.imported_codex", name=skin.name))
 
     @staticmethod
     def _open_folder(folder: Path) -> None:
@@ -710,7 +727,7 @@ class PetWindow(QWidget):
             plat.set_autostart(enabled)
         except plat.AutostartError as exc:
             log.error("Autostart lỗi: %s", exc)
-            QMessageBox.warning(None, APP_DISPLAY_NAME, f"Không thay đổi được tùy chọn khởi động:\n{exc}")
+            QMessageBox.warning(None, APP_DISPLAY_NAME, tr("dlg.autostart_failed", error=exc))
         self.settings.autostart = plat.is_autostart_enabled()
         self._save()
 
@@ -743,18 +760,24 @@ class PetWindow(QWidget):
         tray = QSystemTrayIcon(self._tray_icon(), self)
         tray.setToolTip(APP_DISPLAY_NAME)
         self._tray_menu = QMenu()
-        self._tray_pause = self._tray_menu.addAction("Tạm dừng")
+        self._tray_pause = self._tray_menu.addAction("")
         self._tray_pause.triggered.connect(self.toggle_pause)
-        self._tray_menu.addAction("Gọi mèo về giữa màn hình").triggered.connect(self.recall)
+        self._tray_recall = self._tray_menu.addAction("")
+        self._tray_recall.triggered.connect(self.recall)
         self._tray_menu.addSeparator()
-        self._tray_menu.addAction("Thoát").triggered.connect(self.quit)
+        self._tray_quit = self._tray_menu.addAction("")
+        self._tray_quit.triggered.connect(self.quit)
         tray.setContextMenu(self._tray_menu)
         tray.show()
+        self.tray = tray
+        self._update_tray_menu()
         return tray
 
     def _update_tray_menu(self) -> None:
         if self.tray:
-            self._tray_pause.setText("Tiếp tục" if self.pet.paused else "Tạm dừng")
+            self._tray_pause.setText(tr("menu.resume") if self.pet.paused else tr("menu.pause"))
+            self._tray_recall.setText(tr("tray.recall"))
+            self._tray_quit.setText(tr("menu.quit"))
 
     # ----------------------------------------------------------- persist/quit
     def _save(self) -> None:

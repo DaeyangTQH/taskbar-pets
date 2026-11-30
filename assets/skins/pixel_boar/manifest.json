@@ -1,6 +1,9 @@
 {
   "id": "pixel_boar",
-  "name": "Lợn rừng pixel",
+  "name": {
+    "en": "Pixel boar",
+    "vi": "Lợn rừng pixel"
+  },
   "frame_size": [
     54,
     54

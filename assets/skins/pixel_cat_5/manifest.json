@@ -1,6 +1,9 @@
 {
   "id": "pixel_cat_5",
-  "name": "Mèo pixel xám",
+  "name": {
+    "en": "Pixel cat (gray)",
+    "vi": "Mèo pixel xám"
+  },
   "frame_size": [
     32,
     32

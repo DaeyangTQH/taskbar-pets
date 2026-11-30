@@ -1,6 +1,9 @@
 {
   "id": "pixel_cat_4",
-  "name": "Mèo pixel mướp",
+  "name": {
+    "en": "Pixel cat (tabby)",
+    "vi": "Mèo pixel mướp"
+  },
   "frame_size": [
     32,
     32

@@ -1,6 +1,9 @@
 {
   "id": "pixel_cat_6",
-  "name": "Mèo pixel nâu",
+  "name": {
+    "en": "Pixel cat (brown)",
+    "vi": "Mèo pixel nâu"
+  },
   "frame_size": [
     32,
     32

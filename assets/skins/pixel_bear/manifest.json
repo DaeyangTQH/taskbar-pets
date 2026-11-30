@@ -1,6 +1,9 @@
 {
   "id": "pixel_bear",
-  "name": "Gấu pixel",
+  "name": {
+    "en": "Pixel bear",
+    "vi": "Gấu pixel"
+  },
   "frame_size": [
     62,
     62

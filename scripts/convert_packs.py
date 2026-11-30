@@ -35,7 +35,7 @@ class Anim:
 @dataclass
 class SkinSpec:
     id: str
-    name: str
+    name: dict[str, str]  # {mã ngôn ngữ: tên}
     facing: str
     pixel_art: bool
     credit: str
@@ -128,12 +128,12 @@ ORANGE_CREDIT = (
     "License: CC0 (public domain). Đã thu nhỏ/ghép lại để dùng trong Desktop Pet."
 )
 PET_CAT_NAMES = {
-    1: "Mèo pixel vàng",
-    2: "Mèo pixel đen",
-    3: "Mèo pixel trắng",
-    4: "Mèo pixel mướp",
-    5: "Mèo pixel xám",
-    6: "Mèo pixel nâu",
+    1: {"en": "Pixel cat (golden)", "vi": "Mèo pixel vàng"},
+    2: {"en": "Pixel cat (black)", "vi": "Mèo pixel đen"},
+    3: {"en": "Pixel cat (white)", "vi": "Mèo pixel trắng"},
+    4: {"en": "Pixel cat (tabby)", "vi": "Mèo pixel mướp"},
+    5: {"en": "Pixel cat (gray)", "vi": "Mèo pixel xám"},
+    6: {"en": "Pixel cat (brown)", "vi": "Mèo pixel nâu"},
 }
 
 
@@ -184,16 +184,16 @@ def wild_specs(root: Path) -> list[SkinSpec]:
             },
         )
 
-    specs.append(simple("Fox", "Cáo pixel", 64))
-    specs.append(simple("Bear", "Gấu pixel", 64))
-    specs.append(simple("Deer", "Hươu pixel", 72))
-    specs.append(simple("Boar", "Lợn rừng pixel", 64))
+    specs.append(simple("Fox", {"en": "Pixel fox", "vi": "Cáo pixel"}, 64))
+    specs.append(simple("Bear", {"en": "Pixel bear", "vi": "Gấu pixel"}, 64))
+    specs.append(simple("Deer", {"en": "Pixel deer", "vi": "Hươu pixel"}, 72))
+    specs.append(simple("Boar", {"en": "Pixel boar", "vi": "Lợn rừng pixel"}, 64))
 
     hop = strip(f("Rabbit", "Hop"), 32)
     specs.append(
         SkinSpec(
             "pixel_rabbit",
-            "Thỏ pixel",
+            {"en": "Pixel rabbit", "vi": "Thỏ pixel"},
             "left",
             True,
             WILD_CREDIT,
@@ -213,7 +213,7 @@ def wild_specs(root: Path) -> list[SkinSpec]:
     specs.append(
         SkinSpec(
             "pixel_wolf",
-            "Sói pixel",
+            {"en": "Pixel wolf", "vi": "Sói pixel"},
             "left",
             True,
             WILD_CREDIT,
@@ -238,7 +238,7 @@ def orange_cat_spec(root: Path) -> list[SkinSpec]:
     return [
         SkinSpec(
             "orange_fat_cat",
-            "Mèo cam mập",
+            {"en": "Chubby orange cat", "vi": "Mèo cam mập"},
             "right",
             False,
             ORANGE_CREDIT,

@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from . import APP_NAME
+from .i18n import tr
 from .paths import is_frozen, resource_dir
 
 log = logging.getLogger(__name__)
@@ -54,7 +55,7 @@ def is_autostart_enabled() -> bool:
 def set_autostart(enabled: bool) -> None:
     """Bật/tắt idempotent, chỉ đụng tới value của app. Raise AutostartError khi lỗi."""
     if not IS_WINDOWS:
-        raise AutostartError("Chỉ hỗ trợ trên Windows")
+        raise AutostartError(tr("err.windows_only"))
     import winreg
 
     try:
@@ -69,7 +70,7 @@ def set_autostart(enabled: bool) -> None:
     except OSError as exc:
         raise AutostartError(str(exc)) from exc
     if is_autostart_enabled() != enabled:
-        raise AutostartError("Registry không phản ánh thay đổi")
+        raise AutostartError(tr("err.registry_mismatch"))
 
 
 # --------------------------------------------------------------------- window

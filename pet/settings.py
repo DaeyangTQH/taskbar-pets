@@ -17,6 +17,7 @@ SIZE_CHOICES = (64, 96, 128, 160)
 SPEED_CHOICES = (0.5, 1.0, 1.5, 2.0)
 FLOOR_OFFSET_RANGE = (-200, 200)
 DEFAULT_SKIN = "pixel_cat_1"
+LANGUAGE_CHOICES = ("auto", "en", "vi")
 
 
 def _nearest(value: float, choices: tuple) -> Any:
@@ -39,6 +40,7 @@ class Settings:
     autostart: bool = False
     sound_enabled: bool = False
     cross_screens: bool = True
+    language: str = "auto"
     last_position: LastPosition | None = field(default=None)
 
     def to_dict(self) -> dict:
@@ -72,6 +74,10 @@ class Settings:
             val = data.get(key)
             if isinstance(val, bool):
                 setattr(s, key, val)
+
+        lang = data.get("language")
+        if lang in LANGUAGE_CHOICES:
+            s.language = lang
 
         pos = data.get("last_position")
         if isinstance(pos, dict):

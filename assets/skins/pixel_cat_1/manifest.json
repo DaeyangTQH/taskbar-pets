@@ -1,6 +1,9 @@
 {
   "id": "pixel_cat_1",
-  "name": "Mèo pixel vàng",
+  "name": {
+    "en": "Pixel cat (golden)",
+    "vi": "Mèo pixel vàng"
+  },
   "frame_size": [
     32,
     32

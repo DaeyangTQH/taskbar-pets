@@ -1,6 +1,9 @@
 {
   "id": "pixel_deer",
-  "name": "Hươu pixel",
+  "name": {
+    "en": "Pixel deer",
+    "vi": "Hươu pixel"
+  },
   "frame_size": [
     74,
     74

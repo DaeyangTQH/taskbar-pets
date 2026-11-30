@@ -55,6 +55,7 @@ def main() -> int:
     from PySide6.QtWidgets import QApplication
 
     from pet.codex import codex_home_pets_dir, imported_pets_dir
+    from pet.i18n import set_language, tr
     from pet.settings import load_settings
     from pet.skins import SkinError
     from pet.window import PetWindow
@@ -65,16 +66,18 @@ def main() -> int:
     app.setQuitOnLastWindowClosed(False)
     app.setWindowIcon(QIcon(str(resource_dir() / "assets" / "icon.ico")))
 
+    settings = load_settings(settings_path())
+    log.info("Ngôn ngữ giao diện: %s", set_language(settings.language))
+
     user_data_dir().mkdir(parents=True, exist_ok=True)
     lock = QLockFile(str(user_data_dir() / "instance.lock"))
     lock.setStaleLockTime(0)
     if not lock.tryLock(200):
         log.info("Đã có một pet đang chạy, thoát.")
-        show_fatal("Mèo đang chạy rồi! Chuột phải vào mèo hoặc biểu tượng ở khay hệ thống để điều khiển.")
+        show_fatal(tr("dlg.already_running"))
         return 0
 
     try:
-        settings = load_settings(settings_path())
         window = PetWindow(
             settings,
             settings_path(),
@@ -83,7 +86,7 @@ def main() -> int:
         )
     except (SkinError, ImportError, OSError) as exc:
         log.exception("Không khởi động được")
-        show_fatal(f"Không khởi động được Desktop Pet:\n{exc}\n\nXem log tại:\n{log_dir()}")
+        show_fatal(tr("dlg.start_failed", error=exc, log_dir=log_dir()))
         return 1
 
     app.aboutToQuit.connect(window.quit)

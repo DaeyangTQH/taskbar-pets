@@ -13,6 +13,7 @@ from typing import Any
 from PySide6.QtGui import QImage
 
 from .animation import AnimationSpec
+from .i18n import localized, tr
 
 log = logging.getLogger(__name__)
 
@@ -95,34 +96,34 @@ def _pair(value: Any, name: str) -> tuple[float, float]:
         and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in value)
     ):
         return float(value[0]), float(value[1])
-    raise SkinError(f"'{name}' phải là mảng 2 số")
+    raise SkinError(tr("err.pair", name=name))
 
 
 def parse_manifest(data: Any) -> dict[str, Any]:
     """Validate nội dung manifest (không đụng tới file ảnh)."""
     if not isinstance(data, dict):
-        raise SkinError("manifest.json phải là một object")
+        raise SkinError(tr("err.manifest_object"))
     skin_id = data.get("id")
     if not isinstance(skin_id, str) or not SKIN_ID_RE.match(skin_id):
-        raise SkinError("'id' không hợp lệ (chỉ chữ, số, '_' hoặc '-')")
-    name = data.get("name") if isinstance(data.get("name"), str) else skin_id
+        raise SkinError(tr("err.manifest_id"))
+    name = localized(data.get("name"), skin_id)
     fw, fh = _pair(data.get("frame_size"), "frame_size")
     if not (1 <= fw <= MAX_FRAME_SIZE and 1 <= fh <= MAX_FRAME_SIZE):
-        raise SkinError("'frame_size' ngoài khoảng cho phép")
+        raise SkinError(tr("err.frame_size"))
     anchor = _pair(data.get("foot_anchor", [fw / 2, fh]), "foot_anchor")
     anims_raw = data.get("animations")
     if not isinstance(anims_raw, dict):
-        raise SkinError("'animations' phải là object")
+        raise SkinError(tr("err.animations_object"))
     anims: dict[str, dict[str, Any]] = {}
     for anim_name, cfg in anims_raw.items():
         if anim_name not in ANIMATIONS:
             log.info("Bỏ qua animation lạ '%s'", anim_name)
             continue
         if not isinstance(cfg, dict):
-            raise SkinError(f"Cấu hình animation '{anim_name}' không hợp lệ")
+            raise SkinError(tr("err.animation_config", anim=anim_name))
         fps = cfg.get("fps", 8)
         if not isinstance(fps, (int, float)) or isinstance(fps, bool) or not (0.5 <= fps <= 60):
-            raise SkinError(f"fps của '{anim_name}' phải trong khoảng 0.5–60")
+            raise SkinError(tr("err.fps_range", anim=anim_name))
         loop = cfg.get("loop", True)
         anims[anim_name] = {
             "fps": float(fps),
@@ -131,7 +132,7 @@ def parse_manifest(data: Any) -> dict[str, Any]:
         }
     facing = data.get("facing", "right")
     if facing not in ("left", "right"):
-        raise SkinError("'facing' phải là 'left' hoặc 'right'")
+        raise SkinError(tr("err.facing"))
     return {
         "id": skin_id,
         "name": name,
@@ -172,9 +173,9 @@ def load_skin(path: Path) -> Skin:
     try:
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
     except FileNotFoundError as exc:
-        raise SkinError(f"Không thấy manifest.json trong {path}") from exc
+        raise SkinError(tr("err.manifest_missing", path=path)) from exc
     except (OSError, ValueError) as exc:
-        raise SkinError(f"manifest.json lỗi: {exc}") from exc
+        raise SkinError(tr("err.manifest_broken", error=exc)) from exc
     meta = parse_manifest(data)
     fw, fh = meta["frame_size"]
 
@@ -195,15 +196,15 @@ def load_skin(path: Path) -> Skin:
             log.warning("Skin '%s' thiếu frame cho '%s'", skin.id, anim_name)
             continue
         if len(files) > MAX_FRAMES:
-            raise SkinError(f"'{anim_name}' có quá nhiều frame (> {MAX_FRAMES})")
+            raise SkinError(tr("err.too_many_frames", anim=anim_name, max=MAX_FRAMES))
         frames: list[QImage] = []
         for f in files:
             img = QImage(str(f))
             if img.isNull():
-                raise SkinError(f"Không đọc được ảnh PNG: {f.name} ({anim_name})")
+                raise SkinError(tr("err.png_unreadable", file=f.name, anim=anim_name))
             if (img.width(), img.height()) != (fw, fh):
                 raise SkinError(
-                    f"{anim_name}/{f.name} có kích thước {img.width()}x{img.height()}, cần {fw}x{fh}"
+                    tr("err.frame_size_mismatch", anim=anim_name, file=f.name, w=img.width(), h=img.height(), fw=fw, fh=fh)
                 )
             img = img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
             frames.append(img)
@@ -217,7 +218,7 @@ def load_skin(path: Path) -> Skin:
         )
     for req in REQUIRED:
         if req not in skin.animations:
-            raise SkinError(f"Skin '{skin.id}' thiếu animation bắt buộc '{req}'")
+            raise SkinError(tr("err.required_animation", skin=skin.id, anim=req))
     missing = [a for a in ANIMATIONS if a not in skin.animations]
     if missing:
         log.warning("Skin '%s' thiếu %s, sẽ dùng animation thay thế", skin.id, ", ".join(missing))
@@ -271,7 +272,7 @@ def skin_display_name(path: Path) -> str | None:
         name = json.loads((path / "manifest.json").read_text(encoding="utf-8")).get("name")
     except (OSError, ValueError, AttributeError):
         return None
-    return name if isinstance(name, str) and name else None
+    return localized(name)
 
 
 def import_skin(source: Path, user_root: Path, reserved_ids: set[str] = frozenset()) -> Skin:

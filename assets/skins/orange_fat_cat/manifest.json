@@ -1,6 +1,9 @@
 {
   "id": "orange_fat_cat",
-  "name": "Mèo cam mập",
+  "name": {
+    "en": "Chubby orange cat",
+    "vi": "Mèo cam mập"
+  },
   "frame_size": [
     256,
     256

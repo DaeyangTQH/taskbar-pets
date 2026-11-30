@@ -20,6 +20,7 @@ from PySide6.QtGui import QImage
 
 from . import paths
 from .animation import AnimationSpec
+from .i18n import tr
 from .skins import Animation, Skin, SkinError, _content_box
 
 log = logging.getLogger(__name__)
@@ -74,21 +75,21 @@ def is_codex_pet(path: Path) -> bool:
 
 def parse_pet_json(data: Any) -> dict[str, Any]:
     if not isinstance(data, dict):
-        raise SkinError("pet.json phải là một object")
+        raise SkinError(tr("err.petjson_object"))
     pet_id = data.get("id")
     if not isinstance(pet_id, str) or not PET_ID_RE.match(pet_id):
-        raise SkinError("'id' trong pet.json không hợp lệ")
+        raise SkinError(tr("err.petjson_id"))
     name = data.get("displayName")
     if not isinstance(name, str) or not name.strip():
         name = pet_id
     sheet = data.get("spritesheetPath", "spritesheet.webp")
     if not isinstance(sheet, str) or not _safe_relative(sheet):
-        raise SkinError("'spritesheetPath' phải là tên file nằm cạnh pet.json")
+        raise SkinError(tr("err.sheet_path"))
     if not sheet.lower().endswith(IMAGE_SUFFIXES):
-        raise SkinError("spritesheet phải là .webp hoặc .png")
+        raise SkinError(tr("err.sheet_type"))
     version = data.get("spriteVersionNumber")
     if version not in (None, 1, 2):
-        raise SkinError(f"spriteVersionNumber {version!r} chưa được hỗ trợ")
+        raise SkinError(tr("err.sprite_version", version=repr(version)))
     return {"id": pet_id, "name": name.strip()[:80], "sheet": sheet, "version": version}
 
 
@@ -132,27 +133,27 @@ def load_codex_pet(path: Path) -> Skin:
     try:
         data = json.loads((path / "pet.json").read_text(encoding="utf-8"))
     except FileNotFoundError as exc:
-        raise SkinError(f"Không thấy pet.json trong {path}") from exc
+        raise SkinError(tr("err.petjson_missing", path=path)) from exc
     except (OSError, ValueError) as exc:
-        raise SkinError(f"pet.json lỗi: {exc}") from exc
+        raise SkinError(tr("err.petjson_broken", error=exc)) from exc
     meta = parse_pet_json(data)
 
     sheet_path = path / meta["sheet"]
     if not sheet_path.is_file():
-        raise SkinError(f"Không thấy file ảnh {meta['sheet']}")
+        raise SkinError(tr("err.image_missing", file=meta["sheet"]))
     if sheet_path.stat().st_size > MAX_IMAGE_BYTES:
-        raise SkinError("File ảnh quá lớn")
+        raise SkinError(tr("err.image_too_large"))
     atlas = QImage(str(sheet_path))
     if atlas.isNull():
-        raise SkinError(f"Không đọc được ảnh {meta['sheet']}")
+        raise SkinError(tr("err.image_unreadable", file=meta["sheet"]))
     size = (atlas.width(), atlas.height())
     if size not in ATLAS_SIZES:
-        raise SkinError(f"Kích thước atlas {size[0]}x{size[1]} không đúng chuẩn Codex (1536x1872 hoặc 1536x2288)")
+        raise SkinError(tr("err.atlas_size", w=size[0], h=size[1]))
     atlas = atlas.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
 
     rows = {name: _row_frames(atlas, idx) for name, idx in ROWS.items()}
     if not rows["idle"]:
-        raise SkinError("Hàng idle của atlas đang trống")
+        raise SkinError(tr("err.idle_empty"))
 
     # Crop chung theo hộp bao của mọi frame để pet không bị nhỏ vì khoảng trống trong ô.
     boxes = [b for frames in rows.values() for f in frames if (b := _content_box(f))]
@@ -269,32 +270,32 @@ def import_codex_zip(zip_path: Path, target_root: Path | None = None) -> Skin:
     try:
         zf = zipfile.ZipFile(zip_path)
     except (OSError, zipfile.BadZipFile) as exc:
-        raise SkinError(f"Không mở được file zip: {exc}") from exc
+        raise SkinError(tr("err.zip_open", error=exc)) from exc
     with zf:
         infos = [i for i in zf.infolist() if not i.is_dir()]
         if len(infos) > MAX_ZIP_ENTRIES:
-            raise SkinError("File zip chứa quá nhiều file")
+            raise SkinError(tr("err.zip_too_many"))
         if sum(i.file_size for i in infos) > MAX_ZIP_TOTAL:
-            raise SkinError("File zip quá lớn sau khi giải nén")
+            raise SkinError(tr("err.zip_too_large"))
         manifests = [i for i in infos if PurePosixPath(i.filename).name == "pet.json"]
         if len(manifests) != 1:
-            raise SkinError("File zip phải chứa đúng một pet.json")
+            raise SkinError(tr("err.zip_one_petjson"))
         manifest_info = manifests[0]
         folder = PurePosixPath(manifest_info.filename).parent
         if len(folder.parts) > 1 or ".." in folder.parts:
-            raise SkinError("Cấu trúc file zip không hợp lệ")
+            raise SkinError(tr("err.zip_structure"))
         try:
             data = json.loads(zf.read(manifest_info).decode("utf-8"))
         except (ValueError, UnicodeDecodeError) as exc:
-            raise SkinError(f"pet.json lỗi: {exc}") from exc
+            raise SkinError(tr("err.petjson_broken", error=exc)) from exc
         meta = parse_pet_json(data)
         sheet_name = str(folder / meta["sheet"]) if folder.parts else meta["sheet"]
         try:
             sheet_info = zf.getinfo(sheet_name)
         except KeyError as exc:
-            raise SkinError(f"File zip thiếu {meta['sheet']}") from exc
+            raise SkinError(tr("err.zip_missing_sheet", file=meta["sheet"])) from exc
         if sheet_info.file_size > MAX_IMAGE_BYTES:
-            raise SkinError("File ảnh quá lớn")
+            raise SkinError(tr("err.image_too_large"))
 
         target_root.mkdir(parents=True, exist_ok=True)
         staging = target_root / f".import-{meta['id']}"

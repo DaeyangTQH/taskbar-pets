@@ -1,6 +1,9 @@
 {
   "id": "pixel_fox",
-  "name": "Cáo pixel",
+  "name": {
+    "en": "Pixel fox",
+    "vi": "Cáo pixel"
+  },
   "frame_size": [
     59,
     59

@@ -1,6 +1,9 @@
 {
   "id": "pixel_wolf",
-  "name": "Sói pixel",
+  "name": {
+    "en": "Pixel wolf",
+    "vi": "Sói pixel"
+  },
   "frame_size": [
     56,
     56
