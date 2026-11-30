@@ -2,6 +2,8 @@
 
 A small desktop pet for Windows 10/11 that walks, runs, sleeps and jumps on top of your taskbar.
 
+![Taskbar Pets demo: a pet walking and jumping on the Windows taskbar](docs/demo.gif)
+
 - Transparent, always-on-top window with no taskbar button; clicks on empty areas pass through to the apps behind it
 - Drag the pet around, click it for a reaction, right-click to make it jump
 - Settings window opened from the system tray icon
