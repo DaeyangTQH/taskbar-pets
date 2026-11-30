@@ -18,6 +18,8 @@ from .i18n import localized, tr
 log = logging.getLogger(__name__)
 
 ANIMATIONS = ("idle", "walk", "run", "sleep", "jump", "fall", "drag", "react")
+# Animation tuỳ chọn, thỉnh thoảng phát thay cho idle nếu skin có.
+FIDGETS = ("work", "review", "look")
 REQUIRED = ("idle",)
 # Animation thay thế khi skin thiếu animation phụ.
 FALLBACKS: dict[str, tuple[str, ...]] = {
@@ -82,7 +84,11 @@ class Skin:
 
     @property
     def specs(self) -> dict[str, AnimationSpec]:
-        return {name: self.get(name).spec for name in ANIMATIONS}
+        return {name: self.get(name).spec for name in (*ANIMATIONS, *self.fidgets)}
+
+    @property
+    def fidgets(self) -> tuple[str, ...]:
+        return tuple(name for name in FIDGETS if name in self.animations)
 
 
 def natural_key(path: Path) -> list[Any]:
@@ -116,7 +122,7 @@ def parse_manifest(data: Any) -> dict[str, Any]:
         raise SkinError(tr("err.animations_object"))
     anims: dict[str, dict[str, Any]] = {}
     for anim_name, cfg in anims_raw.items():
-        if anim_name not in ANIMATIONS:
+        if anim_name not in ANIMATIONS and anim_name not in FIDGETS:
             log.info("Bỏ qua animation lạ '%s'", anim_name)
             continue
         if not isinstance(cfg, dict):

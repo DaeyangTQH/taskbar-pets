@@ -130,6 +130,7 @@ class PetWindow(QWidget):
         start_x = restore_x(saved, _rect_of(self.screen_), bounds)
         self.pet = Pet(bounds, x=start_x)
         self.pet.speed_multiplier = settings.speed_multiplier
+        self.pet.set_fidgets(self.skin.fidgets)
         self.pet.facing = random.choice((-1, 1))
         self.pet.neighbor = self._neighbor_bounds
         self.pet.on_cross = self._on_cross
@@ -312,7 +313,7 @@ class PetWindow(QWidget):
         prev_view = self._resolved()[0::2]
         self.pet.update(dt)
 
-        name = self.pet.state.value
+        name = self.pet.animation
         restart = self.pet.state_serial != self._last_serial
         if restart or name != self.player.name:
             self.player.play(name, restart=restart)
@@ -562,6 +563,7 @@ class PetWindow(QWidget):
         self.skin = skin
         self.settings.skin_id = skin.id
         self.player = AnimationPlayer(skin.specs)
+        self.pet.set_fidgets(skin.fidgets)
         self._last_serial = -1
         self._relayout()
         if self.tray:
@@ -570,7 +572,7 @@ class PetWindow(QWidget):
     def _relayout(self) -> None:
         self._layout_metrics()
         self.pet.set_bounds(self._bounds_for(self.screen_))
-        self.player.play(self.pet.state.value)
+        self.player.play(self.pet.animation)
         self._apply_geometry()
         self.update()
 

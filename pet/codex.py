@@ -1,8 +1,9 @@
 """Đọc pet định dạng Codex (`pet.json` + spritesheet atlas) và nhập từ file .zip.
 
 Atlas Codex: 8 cột, ô 192x208. v1 có 9 hàng (1536x1872), v2 thêm 2 hàng hướng nhìn
-(1536x2288). Hàng 0–8: idle, running-right, running-left, waving, jumping, failed,
-waiting, running, review. Frame xếp từ trái sang, ô không dùng thì trong suốt.
+(1536x2288). Hàng 0–10: idle, running-right, running-left, waving, jumping, failed,
+waiting, running (đang làm việc), review, look-right, look-left. Frame xếp từ trái
+sang, ô không dùng thì trong suốt.
 """
 
 from __future__ import annotations
@@ -43,8 +44,13 @@ ROWS = {
     "jumping": 4,
     "failed": 5,
     "waiting": 6,
+    "running": 7,
+    "review": 8,
+    "look-right": 9,
+    "look-left": 10,
 }
 # Thời lượng chuẩn (ms) theo hợp đồng Codex; frame dư dùng giá trị cuối.
+# Hai hàng look-* của v2 không có số liệu chuẩn nên dùng nhịp chậm để quay đầu tự nhiên.
 TIMINGS_MS = {
     "idle": (280, 110, 110, 140, 140, 320),
     "running-right": (120,) * 7 + (220,),
@@ -53,6 +59,10 @@ TIMINGS_MS = {
     "jumping": (140, 140, 140, 140, 280),
     "failed": (140,) * 7 + (240,),
     "waiting": (150,) * 5 + (260,),
+    "running": (120,) * 5 + (220,),
+    "review": (150,) * 5 + (280,),
+    "look-right": (180,) * 7 + (600,),
+    "look-left": (180,) * 7 + (600,),
 }
 RUN_SPEEDUP = 0.65
 CROP_PAD = 4
@@ -151,7 +161,8 @@ def load_codex_pet(path: Path) -> Skin:
         raise SkinError(tr("err.atlas_size", w=size[0], h=size[1]))
     atlas = atlas.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
 
-    rows = {name: _row_frames(atlas, idx) for name, idx in ROWS.items()}
+    row_count = atlas.height() // CELL_H
+    rows = {name: _row_frames(atlas, idx) if idx < row_count else [] for name, idx in ROWS.items()}
     if not rows["idle"]:
         raise SkinError(tr("err.idle_empty"))
 
@@ -197,6 +208,14 @@ def load_codex_pet(path: Path) -> Skin:
         anims["drag"] = make("failed", True)
     if rows["waiting"]:
         anims["sleep"] = make("waiting", True)
+    if rows["running"]:
+        anims["work"] = make("running", True)
+    if rows["review"]:
+        anims["review"] = make("review", True)
+    if rows["look-right"] and rows["look-left"]:
+        anims["look_right"] = make("look-right", False)
+        anims["look_left"] = make("look-left", False)
+        anims["look"] = anims["look_right"]
 
     all_boxes = [b for a in anims.values() for f in a.frames if (b := _content_box(f))]
     skin = Skin(

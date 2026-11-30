@@ -70,6 +70,7 @@ The app can read pets made for the Codex desktop pet format (`pet.json` + a spri
 - Pets installed for Codex in `%USERPROFILE%\.codex\pets` (or `%CODEX_HOME%\pets`) are detected automatically.
 - To add a pet downloaded from [codex-pets.net](https://codex-pets.net/), open **Settings…** from the tray icon and click **Import Codex pet (.zip)…**. Imported pets are stored in `%LOCALAPPDATA%\DesktopPet\codex-pets`.
 - You can also import an unpacked pet folder with **Import skin from folder…**.
+- Every atlas row is used: idle, running left/right (walk and run), waving (click), jumping, failed (drag), waiting (sleep). While standing still the pet sometimes plays the **Running** (working) and **Review** rows, and on v2 atlases the **Look around** rows, turning its head the way it faces.
 
 No Codex pets are included in this repository. Each pet belongs to its creator, so check its license before sharing it.
 
@@ -108,6 +109,7 @@ my_cat/
 - `facing`: the direction the sprites face; the app mirrors them when walking the other way.
 - `pixel_art`: `true` keeps pixels sharp when scaling.
 - Only `idle` is required. Missing animations fall back to similar ones (for example `run` → `walk` → `idle`).
+- Optional `work`, `review` and `look` animations are played now and then instead of `idle` while the pet stands still.
 - Frames are sorted naturally (`2.png` comes before `10.png`).
 
 Import the folder with **Import skin from folder…**, or copy it into `%LOCALAPPDATA%\DesktopPet\skins` yourself.
@@ -132,7 +134,7 @@ main.py                 entry point: logging, single instance, starts the window
 pet/
   window.py             transparent window, drawing, mouse, tray icon
   settings_window.py    settings window opened from the tray
-  behavior.py           state machine (idle, walk, run, sleep, jump, fall, drag, react)
+  behavior.py           state machine (idle, walk, run, sleep, jump, fall, drag, react, fidget)
   physics.py            movement, gravity and taskbar bounds
   animation.py          frame timing
   skins.py              manifest skins: loading, discovery, import

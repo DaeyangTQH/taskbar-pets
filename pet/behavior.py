@@ -19,10 +19,12 @@ class State(str, Enum):
     FALL = "fall"
     DRAG = "drag"
     REACT = "react"
+    FIDGET = "fidget"  # đứng yên làm động tác phụ của skin (làm việc, đọc, nhìn quanh)
 
 
 AIRBORNE_STATES = frozenset({State.JUMP, State.FALL})
-GROUND_STATES = frozenset({State.IDLE, State.WALK, State.RUN, State.SLEEP, State.REACT})
+GROUND_STATES = frozenset({State.IDLE, State.WALK, State.RUN, State.SLEEP, State.REACT, State.FIDGET})
+STILL_STATES = frozenset({State.IDLE, State.SLEEP, State.REACT, State.DRAG, State.FIDGET})
 
 # Thời lượng (giây) cho các state tự động; chọn ngẫu nhiên khi vào state.
 DURATIONS: dict[State, tuple[float, float]] = {
@@ -30,15 +32,23 @@ DURATIONS: dict[State, tuple[float, float]] = {
     State.WALK: (3.0, 8.0),
     State.RUN: (1.0, 3.0),
     State.SLEEP: (8.0, 20.0),
+    State.FIDGET: (3.0, 6.0),
 }
 REACT_DURATION = 0.6
 
 # Trọng số chuyển state, bám theo sơ đồ trong tài liệu yêu cầu.
 TRANSITIONS: dict[State, list[tuple[State, float]]] = {
-    State.IDLE: [(State.WALK, 0.55), (State.IDLE, 0.25), (State.SLEEP, 0.17), (State.JUMP, 0.03)],
+    State.IDLE: [
+        (State.WALK, 0.47),
+        (State.IDLE, 0.20),
+        (State.FIDGET, 0.15),
+        (State.SLEEP, 0.15),
+        (State.JUMP, 0.03),
+    ],
     State.WALK: [(State.IDLE, 0.50), (State.RUN, 0.25), (State.WALK, 0.22), (State.JUMP, 0.03)],
     State.RUN: [(State.WALK, 1.0)],
     State.SLEEP: [(State.IDLE, 1.0)],
+    State.FIDGET: [(State.IDLE, 0.6), (State.WALK, 0.4)],
 }
 
 MAX_DT = 0.1
@@ -76,6 +86,9 @@ class Pet:
         self.neighbor: Callable[[int], Bounds | None] | None = None
         # Được gọi sau khi pet đã chuyển sang màn hình liền kề.
         self.on_cross: Callable[[int], None] | None = None
+        # Tên animation phụ skin hỗ trợ; rỗng thì không bao giờ vào FIDGET.
+        self.fidgets: tuple[str, ...] = ()
+        self.fidget: str | None = None
         self.state_serial = 0
         self.state = State.IDLE
         self.state_time = 0.0
@@ -91,6 +104,13 @@ class Pet:
     def airborne(self) -> bool:
         return self.state in AIRBORNE_STATES
 
+    @property
+    def animation(self) -> str:
+        """Tên animation cần phát cho state hiện tại."""
+        if self.state == State.FIDGET and self.fidget:
+            return self.fidget
+        return self.state.value
+
     def _random_duration(self, state: State) -> float:
         if state == State.REACT:
             return REACT_DURATION
@@ -102,7 +122,8 @@ class Pet:
         self.state = state
         self.state_time = 0.0
         self.state_duration = self._random_duration(state)
-        if state in (State.IDLE, State.SLEEP, State.REACT, State.DRAG):
+        self.fidget = self.rng.choice(self.fidgets) if state == State.FIDGET and self.fidgets else None
+        if state in STILL_STATES:
             self.body.vx = 0.0
         if state in GROUND_STATES:
             self.body.vy = 0.0
@@ -116,6 +137,8 @@ class Pet:
 
     def _choose_next(self) -> None:
         options = TRANSITIONS.get(self.state, [(State.IDLE, 1.0)])
+        if not self.fidgets:
+            options = [(s, w) for s, w in options if s != State.FIDGET]
         states = [s for s, _ in options]
         weights = [w for _, w in options]
         nxt = self.rng.choices(states, weights=weights, k=1)[0]
@@ -124,7 +147,7 @@ class Pet:
                 self.jump_cooldown = self.rng.uniform(*JUMP_COOLDOWN)
                 return
             nxt = State.IDLE
-        if nxt == State.WALK and self.state == State.IDLE and self.rng.random() < 0.4:
+        if nxt == State.WALK and self.state in (State.IDLE, State.FIDGET) and self.rng.random() < 0.4:
             self.facing = -self.facing
         self._set_state(nxt)
 
@@ -252,6 +275,12 @@ class Pet:
         self.paused = paused
         if not paused:
             self.state_time = 0.0
+
+    def set_fidgets(self, fidgets: tuple[str, ...]) -> None:
+        """Đổi danh sách animation phụ (khi đổi skin); thoát FIDGET nếu animation đang phát không còn."""
+        self.fidgets = tuple(fidgets)
+        if self.state == State.FIDGET and self.fidget not in self.fidgets:
+            self._set_state(State.IDLE)
 
     def set_bounds(self, bounds: Bounds) -> None:
         """Áp vùng mới (đổi màn hình, DPI, kích thước). Giữ chân trên mặt đất."""
