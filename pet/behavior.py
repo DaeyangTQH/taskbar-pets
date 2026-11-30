@@ -35,13 +35,15 @@ REACT_DURATION = 0.6
 
 # Trọng số chuyển state, bám theo sơ đồ trong tài liệu yêu cầu.
 TRANSITIONS: dict[State, list[tuple[State, float]]] = {
-    State.IDLE: [(State.WALK, 0.50), (State.IDLE, 0.15), (State.SLEEP, 0.15), (State.JUMP, 0.20)],
-    State.WALK: [(State.IDLE, 0.45), (State.RUN, 0.25), (State.WALK, 0.15), (State.JUMP, 0.15)],
+    State.IDLE: [(State.WALK, 0.55), (State.IDLE, 0.25), (State.SLEEP, 0.17), (State.JUMP, 0.03)],
+    State.WALK: [(State.IDLE, 0.50), (State.RUN, 0.25), (State.WALK, 0.22), (State.JUMP, 0.03)],
     State.RUN: [(State.WALK, 1.0)],
     State.SLEEP: [(State.IDLE, 1.0)],
 }
 
 MAX_DT = 0.1
+# Khoảng nghỉ (giây) giữa hai cú nhảy tự phát; nhảy do click hay sang màn hình khác không bị giới hạn.
+JUMP_COOLDOWN = (60.0, 120.0)
 
 
 @dataclass
@@ -49,7 +51,7 @@ class Tuning:
     walk_speed: float = 100.0
     run_speed: float = 180.0
     gravity: float = 900.0
-    jump_velocity: float = -380.0
+    jump_velocity: float = -260.0
     jump_forward_speed: float = 60.0
 
 
@@ -78,6 +80,7 @@ class Pet:
         self.state = State.IDLE
         self.state_time = 0.0
         self.state_duration = self._random_duration(State.IDLE)
+        self.jump_cooldown = self.rng.uniform(*JUMP_COOLDOWN) / 2
 
     # ------------------------------------------------------------------ helpers
     @property
@@ -117,8 +120,10 @@ class Pet:
         weights = [w for _, w in options]
         nxt = self.rng.choices(states, weights=weights, k=1)[0]
         if nxt == State.JUMP:
-            self.jump()
-            return
+            if self.jump_cooldown <= 0 and self.jump():
+                self.jump_cooldown = self.rng.uniform(*JUMP_COOLDOWN)
+                return
+            nxt = State.IDLE
         if nxt == State.WALK and self.state == State.IDLE and self.rng.random() < 0.4:
             self.facing = -self.facing
         self._set_state(nxt)
@@ -129,6 +134,7 @@ class Pet:
             return
         dt = max(0.0, min(dt, MAX_DT))
         self.state_time += dt
+        self.jump_cooldown = max(0.0, self.jump_cooldown - dt)
 
         if self.airborne:
             self._update_airborne(dt)
