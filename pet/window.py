@@ -278,11 +278,11 @@ class PetWindow(QWidget):
     # ----------------------------------------------------------------- sprites
     def _pixmap(self, name: str, index: int) -> QPixmap:
         dpr = self.devicePixelRatioF()
-        anim_key, anim, flipped = self.skin.resolve(name, self.pet.facing)
-        key = (anim_key, index, flipped, dpr)
+        _anim_key, anim, flipped = self.skin.resolve(name, self.pet.facing)
+        img: QImage = anim.frames[min(index, len(anim.frames) - 1)]
+        key = (img.cacheKey(), flipped, dpr)
         pix = self._cache.get(key)
         if pix is None:
-            img: QImage = anim.frames[min(index, len(anim.frames) - 1)]
             w = max(1, round(self.sprite_w * dpr))
             h = max(1, round(self.sprite_h * dpr))
             mode = (

@@ -163,17 +163,19 @@ def load_codex_pet(path: Path) -> Skin:
     fw, fh = right - left, bottom - top
     center_x = CELL_W / 2 - left
 
-    def crop(frames: list[QImage]) -> list[QImage]:
-        return [f.copy(left, top, fw, fh) for f in frames]
+    # Walk/run và jump/fall dùng chung frame của một hàng; giữ một bản crop duy nhất cho mỗi hàng.
+    cropped_rows = {name: [f.copy(left, top, fw, fh) for f in frames] for name, frames in rows.items()}
+    bottoms = {name: _visible_bottom(frames) for name, frames in rows.items() if frames}
+    rows.clear()
 
-    def make(row: str, loop: bool, frames: list[QImage] | None = None, speed: float = 1.0) -> Animation:
-        frames = frames if frames is not None else rows[row]
-        cropped = crop(frames)
-        anchor_y = _visible_bottom(frames) - top
+    def make(row: str, loop: bool, last: int | None = None, speed: float = 1.0) -> Animation:
+        cropped = cropped_rows[row][-last:] if last else cropped_rows[row]
+        anchor_y = bottoms[row] - top
         durations = _timings(row, len(cropped), speed)
         spec = AnimationSpec(frame_count=len(cropped), fps=len(cropped) / max(sum(durations), 1e-3), loop=loop, durations=durations)
         return Animation(spec=spec, frames=cropped, anchor=(center_x, float(anchor_y)))
 
+    rows = cropped_rows
     anims: dict[str, Animation] = {"idle": make("idle", True)}
     if rows["running-right"]:
         anims["walk"] = make("running-right", True)
@@ -189,7 +191,7 @@ def load_codex_pet(path: Path) -> Skin:
         anims["react"] = make("waving", False)
     if rows["jumping"]:
         anims["jump"] = make("jumping", False)
-        anims["fall"] = make("jumping", True, frames=rows["jumping"][-2:])
+        anims["fall"] = make("jumping", True, last=2)
     if rows["failed"]:
         anims["drag"] = make("failed", True)
     if rows["waiting"]:
