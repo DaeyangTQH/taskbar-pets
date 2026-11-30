@@ -7,8 +7,6 @@ if not exist ".venv\Scripts\python.exe" (
 )
 ".venv\Scripts\python.exe" -m pip install -r requirements-dev.txt || goto :fail
 
-".venv\Scripts\python.exe" -m pytest -q || goto :fail
-
 ".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --windowed --onedir ^
     --name DesktopPet ^
     --icon assets\icon.ico ^

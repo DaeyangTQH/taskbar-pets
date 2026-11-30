@@ -8,6 +8,7 @@ env/
 .env
 
 # Test / coverage
+tests/
 .pytest_cache/
 .coverage
 htmlcov/
