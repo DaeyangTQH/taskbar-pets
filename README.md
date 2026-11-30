@@ -3,7 +3,8 @@
 A small desktop pet for Windows 10/11 that walks, runs, sleeps and jumps on top of your taskbar.
 
 - Transparent, always-on-top window with no taskbar button; clicks on empty areas pass through to the apps behind it
-- Drag the pet around, click it for a reaction, right-click for the menu
+- Drag the pet around, click it for a reaction, right-click to make it jump
+- Settings window opened from the system tray icon
 - Walks across taskbars on multiple monitors (per-monitor DPI aware)
 - 13 bundled pixel-art skins, plus support for [Codex pets](https://codex-pets.net/)
 - English and Vietnamese UI
@@ -30,7 +31,7 @@ py -3 -m venv .venv
 
 Use `python main.py` instead of `pythonw main.py` if you want to see log output in the console.
 
-Only one instance can run at a time. To stop the pet, right-click it (or the tray icon) and choose **Quit**.
+Only one instance can run at a time. To stop the pet, right-click its tray icon and choose **Quit**.
 
 ## Build a standalone EXE
 
@@ -48,26 +49,26 @@ Ship the **whole `dist\DesktopPet` folder** (for example as a zip file), not jus
 |---|---|
 | Drag with the left mouse button | Pick the pet up and drop it; it falls back onto the taskbar |
 | Left click | The pet reacts |
-| Right click | Opens the menu |
+| Right click | The pet jumps |
 
-The right-click menu lets you:
+Everything else is in the system tray icon (bottom-right corner of the taskbar; it may be hidden under the **^** arrow).
 
-- pet, make it jump, or put it to sleep / wake it up
-- change size (64–160 px) and speed (0.5×–2×)
+Click the tray icon, or right-click it and choose **Settings…**, to open the settings window, where you can:
+
 - change skin, import a skin, or import a Codex pet
-- allow or prevent walking to other screens
-- pause / resume
-- start the pet with Windows
+- change size (64–160 px) and speed (0.5×–2×)
 - switch language: Auto (follows the Windows display language), English or Tiếng Việt
+- allow or prevent walking to other screens
+- start the pet with Windows
 
-The tray icon menu has **Pause**, **Bring pet back to the main screen** (useful if the pet gets lost) and **Quit**.
+Changes apply immediately. The tray icon's right-click menu also has **Sleep / Wake up**, **Pause / Resume**, **Bring pet back to the main screen** (useful if the pet gets lost) and **Quit**.
 
 ## Codex pets
 
 The app can read pets made for the Codex desktop pet format (`pet.json` + a spritesheet atlas, v1 and v2).
 
 - Pets installed for Codex in `%USERPROFILE%\.codex\pets` (or `%CODEX_HOME%\pets`) are detected automatically.
-- To add a pet downloaded from [codex-pets.net](https://codex-pets.net/), right-click the pet → **Change / import skin** → **Import Codex pet (.zip)…**. Imported pets are stored in `%LOCALAPPDATA%\DesktopPet\codex-pets`.
+- To add a pet downloaded from [codex-pets.net](https://codex-pets.net/), open **Settings…** from the tray icon and click **Import Codex pet (.zip)…**. Imported pets are stored in `%LOCALAPPDATA%\DesktopPet\codex-pets`.
 - You can also import an unpacked pet folder with **Import skin from folder…**.
 
 No Codex pets are included in this repository. Each pet belongs to its creator, so check its license before sharing it.
@@ -129,7 +130,8 @@ Everything the app writes lives in `%LOCALAPPDATA%\DesktopPet`:
 ```
 main.py                 entry point: logging, single instance, starts the window
 pet/
-  window.py             transparent window, drawing, mouse, menus, tray icon
+  window.py             transparent window, drawing, mouse, tray icon
+  settings_window.py    settings window opened from the tray
   behavior.py           state machine (idle, walk, run, sleep, jump, fall, drag, react)
   physics.py            movement, gravity and taskbar bounds
   animation.py          frame timing

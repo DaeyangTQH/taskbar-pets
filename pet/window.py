@@ -1,4 +1,4 @@
-"""Cửa sổ pet trong suốt: vẽ sprite, xử lý chuột, menu chuột phải, tray icon."""
+"""Cửa sổ pet trong suốt: vẽ sprite, xử lý chuột, tray icon."""
 
 from __future__ import annotations
 
@@ -8,10 +8,8 @@ import random
 from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import QElapsedTimer, QPoint, QPointF, QRectF, Qt, QTimer
+from PySide6.QtCore import QElapsedTimer, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import (
-    QAction,
-    QActionGroup,
     QColor,
     QFont,
     QGuiApplication,
@@ -40,10 +38,9 @@ from .paths import resource_dir
 from .animation import AnimationPlayer
 from .behavior import AIRBORNE_STATES, Pet, PressTracker, State
 from .physics import Bounds, Rect, SpriteExtent, compute_bounds, restore_x
-from .settings import DEFAULT_SKIN, SIZE_CHOICES, SPEED_CHOICES, LastPosition, Settings, save_settings
-from .codex import ID_PREFIX as CODEX_ID_PREFIX
+from .settings import DEFAULT_SKIN, LastPosition, Settings, save_settings
 from .codex import import_codex_folder, import_codex_zip, imported_pets_dir, is_codex_pet
-from .skins import Skin, SkinError, discover_skins, import_skin, load_skin, skin_display_name
+from .skins import Skin, SkinError, discover_skins, import_skin, load_skin
 
 log = logging.getLogger(__name__)
 
@@ -142,7 +139,7 @@ class PetWindow(QWidget):
         self.particles: list[Particle] = []
         self._z_timer = 0.0
         self._last_serial = -1
-        self._menu_open = False
+        self._settings_window = None
         self._quitting = False
         self._housekeeping_count = 0
 
@@ -172,11 +169,11 @@ class PetWindow(QWidget):
         self.housekeeping.start(HOUSEKEEPING_MS)
         log.info("Pet started on screen %s", self.screen_.name())
 
-    def _available_skins(self) -> dict[str, Path]:
+    def available_skins(self) -> dict[str, Path]:
         return discover_skins(*self.skin_roots)
 
     def _load_initial_skin(self) -> Skin:
-        skins = self._available_skins()
+        skins = self.available_skins()
         candidates = [self.settings.skin_id, DEFAULT_SKIN, *skins.keys()]
         errors = []
         for skin_id in dict.fromkeys(candidates):
@@ -351,7 +348,7 @@ class PetWindow(QWidget):
     def _housekeep(self) -> None:
         self._refresh_bounds()
         self._housekeeping_count += 1
-        if not self._menu_open and self._housekeeping_count % TOPMOST_EVERY_N == 0:
+        if self._housekeeping_count % TOPMOST_EVERY_N == 0:
             plat.ensure_topmost(int(self.winId()))
 
     # --------------------------------------------------------------- particles
@@ -470,7 +467,7 @@ class PetWindow(QWidget):
         elif event.button() == Qt.MouseButton.RightButton:
             if self.tracker.pressed:
                 return
-            self._show_menu(gp.toPoint())
+            self.pet_jump()
 
     def mouseMoveEvent(self, event) -> None:
         if not self.tracker.pressed:
@@ -503,102 +500,9 @@ class PetWindow(QWidget):
         self._spawn_hearts(2 if was_sleeping else 3)
         self._adjust_interval()
 
-    # -------------------------------------------------------------------- menu
-    def _show_menu(self, pos: QPoint) -> None:
-        menu = self._build_menu()
-        self._menu_open = True
-        self.pet.hold = True
-        try:
-            menu.exec(pos)
-        finally:
-            self.pet.hold = False
-            self._menu_open = False
-            menu.deleteLater()
-
-    def _build_menu(self) -> QMenu:
-        menu = QMenu()
-        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
-        paused = self.pet.paused
-
-        a = menu.addAction(tr("menu.pet"))
-        a.triggered.connect(self.pet_click)
-        a = menu.addAction(tr("menu.jump"))
-        a.setEnabled(not paused)
-        a.triggered.connect(self.pet.jump)
-        sleeping = self.pet.state == State.SLEEP
-        a = menu.addAction(tr("menu.wake") if sleeping else tr("menu.sleep"))
-        a.setEnabled(not paused)
-        a.triggered.connect(self._toggle_sleep)
-        menu.addSeparator()
-
-        size_menu = menu.addMenu(tr("menu.size"))
-        group = QActionGroup(size_menu)
-        for size in SIZE_CHOICES:
-            act = size_menu.addAction(f"{size} px")
-            act.setCheckable(True)
-            act.setChecked(size == self.settings.size_px)
-            act.setActionGroup(group)
-            act.triggered.connect(lambda _c=False, s=size: self.set_size(s))
-
-        speed_menu = menu.addMenu(tr("menu.speed"))
-        group = QActionGroup(speed_menu)
-        for speed in SPEED_CHOICES:
-            act = speed_menu.addAction(f"{speed:g}x")
-            act.setCheckable(True)
-            act.setChecked(speed == self.settings.speed_multiplier)
-            act.setActionGroup(group)
-            act.triggered.connect(lambda _c=False, v=speed: self.set_speed(v))
-
-        skin_menu = menu.addMenu(tr("menu.skins"))
-        group = QActionGroup(skin_menu)
-        skins = self._available_skins()
-        codex_ids = [sid for sid in skins if sid.startswith(CODEX_ID_PREFIX)]
-        for skin_id, path in skins.items():
-            if skin_id in codex_ids:
-                continue
-            self._add_skin_action(skin_menu, group, skin_id, path)
-        if codex_ids:
-            skin_menu.addSection(tr("menu.codex_section"))
-            for skin_id in codex_ids:
-                self._add_skin_action(skin_menu, group, skin_id, skins[skin_id])
-        skin_menu.addSeparator()
-        skin_menu.addAction(tr("menu.import_folder")).triggered.connect(self._import_skin)
-        skin_menu.addAction(tr("menu.import_codex_zip")).triggered.connect(self._import_codex_zip)
-        skin_menu.addAction(tr("menu.open_user_skins")).triggered.connect(self._open_user_skins)
-        skin_menu.addAction(tr("menu.open_codex_pets")).triggered.connect(self._open_codex_pets)
-        menu.addSeparator()
-
-        a = menu.addAction(tr("menu.cross_screens"))
-        a.setCheckable(True)
-        a.setChecked(self.settings.cross_screens)
-        a.setEnabled(len(QGuiApplication.screens()) > 1)
-        a.triggered.connect(self.set_cross_screens)
-        a = menu.addAction(tr("menu.resume") if paused else tr("menu.pause"))
-        a.triggered.connect(self.toggle_pause)
-        a = menu.addAction(tr("menu.autostart"))
-        a.setCheckable(True)
-        a.setChecked(self.settings.autostart)
-        a.setEnabled(plat.IS_WINDOWS)
-        a.triggered.connect(self.set_autostart)
-
-        lang_menu = menu.addMenu(tr("menu.language"))
-        group = QActionGroup(lang_menu)
-        for code, label in [(i18n.AUTO, tr("menu.language_auto")), *i18n.LANGUAGES.items()]:
-            act = lang_menu.addAction(label)
-            act.setCheckable(True)
-            act.setChecked(code == self.settings.language)
-            act.setActionGroup(group)
-            act.triggered.connect(lambda _c=False, c=code: self.set_language(c))
-        menu.addSeparator()
-        menu.addAction(tr("menu.quit")).triggered.connect(self.quit)
-        return menu
-
-    def _add_skin_action(self, menu: QMenu, group: QActionGroup, skin_id: str, path: Path) -> None:
-        act = menu.addAction(skin_display_name(path) or skin_id)
-        act.setCheckable(True)
-        act.setChecked(skin_id == self.skin.id)
-        act.setActionGroup(group)
-        act.triggered.connect(lambda _c=False, sid=skin_id: self.set_skin(sid))
+    def pet_jump(self) -> None:
+        if self.pet.jump():
+            self._adjust_interval()
 
     # ----------------------------------------------------------------- actions
     def _toggle_sleep(self) -> None:
@@ -642,14 +546,14 @@ class PetWindow(QWidget):
     def set_skin(self, skin_id: str) -> None:
         if skin_id == self.skin.id:
             return
-        path = self._available_skins().get(skin_id)
+        path = self.available_skins().get(skin_id)
         try:
             if path is None:
                 raise SkinError(tr("err.skin_not_found"))
             skin = load_skin(path)
         except SkinError as exc:
             log.error("Đổi skin %s lỗi: %s", skin_id, exc)
-            QMessageBox.warning(None, APP_DISPLAY_NAME, tr("dlg.skin_failed", skin=skin_id, error=exc))
+            QMessageBox.warning(self._dialog_parent(), APP_DISPLAY_NAME, tr("dlg.skin_failed", skin=skin_id, error=exc))
             return
         self._use_skin(skin)
         self._save()
@@ -670,8 +574,8 @@ class PetWindow(QWidget):
         self._apply_geometry()
         self.update()
 
-    def _import_skin(self) -> None:
-        folder = QFileDialog.getExistingDirectory(None, tr("dlg.choose_folder"))
+    def import_skin_folder(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self._dialog_parent(), tr("dlg.choose_folder"))
         if not folder:
             return
         bundled = discover_skins(self.skin_roots[0]) if self.skin_roots else {}
@@ -682,25 +586,27 @@ class PetWindow(QWidget):
                 skin = import_skin(Path(folder), self.user_skins, reserved_ids=set(bundled))
         except (SkinError, OSError, ValueError) as exc:
             log.error("Nhập skin lỗi: %s", exc)
-            QMessageBox.warning(None, APP_DISPLAY_NAME, tr("dlg.import_failed", error=exc))
+            QMessageBox.warning(self._dialog_parent(), APP_DISPLAY_NAME, tr("dlg.import_failed", error=exc))
             return
         self._use_skin(skin)
         self._save()
-        QMessageBox.information(None, APP_DISPLAY_NAME, tr("dlg.imported", name=skin.name))
+        QMessageBox.information(self._dialog_parent(), APP_DISPLAY_NAME, tr("dlg.imported", name=skin.name))
 
-    def _import_codex_zip(self) -> None:
-        file, _ = QFileDialog.getOpenFileName(None, tr("dlg.choose_codex_zip"), "", tr("dlg.codex_zip_filter"))
+    def import_codex_package(self) -> None:
+        file, _ = QFileDialog.getOpenFileName(
+            self._dialog_parent(), tr("dlg.choose_codex_zip"), "", tr("dlg.codex_zip_filter")
+        )
         if not file:
             return
         try:
             skin = import_codex_zip(Path(file))
         except (SkinError, OSError, ValueError) as exc:
             log.error("Nhập pet Codex lỗi: %s", exc)
-            QMessageBox.warning(None, APP_DISPLAY_NAME, tr("dlg.import_codex_failed", error=exc))
+            QMessageBox.warning(self._dialog_parent(), APP_DISPLAY_NAME, tr("dlg.import_codex_failed", error=exc))
             return
         self._use_skin(skin)
         self._save()
-        QMessageBox.information(None, APP_DISPLAY_NAME, tr("dlg.imported_codex", name=skin.name))
+        QMessageBox.information(self._dialog_parent(), APP_DISPLAY_NAME, tr("dlg.imported_codex", name=skin.name))
 
     @staticmethod
     def _open_folder(folder: Path) -> None:
@@ -710,10 +616,10 @@ class PetWindow(QWidget):
         folder.mkdir(parents=True, exist_ok=True)
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
 
-    def _open_user_skins(self) -> None:
+    def open_user_skins(self) -> None:
         self._open_folder(self.user_skins)
 
-    def _open_codex_pets(self) -> None:
+    def open_codex_pets(self) -> None:
         self._open_folder(imported_pets_dir())
 
     def _sync_autostart_setting(self) -> None:
@@ -727,7 +633,7 @@ class PetWindow(QWidget):
             plat.set_autostart(enabled)
         except plat.AutostartError as exc:
             log.error("Autostart lỗi: %s", exc)
-            QMessageBox.warning(None, APP_DISPLAY_NAME, tr("dlg.autostart_failed", error=exc))
+            QMessageBox.warning(self._dialog_parent(), APP_DISPLAY_NAME, tr("dlg.autostart_failed", error=exc))
         self.settings.autostart = plat.is_autostart_enabled()
         self._save()
 
@@ -759,7 +665,17 @@ class PetWindow(QWidget):
             return None
         tray = QSystemTrayIcon(self._tray_icon(), self)
         tray.setToolTip(APP_DISPLAY_NAME)
+        tray.activated.connect(self._on_tray_activated)
         self._tray_menu = QMenu()
+        self._tray_menu.aboutToShow.connect(self._update_tray_menu)
+        self._tray_settings = self._tray_menu.addAction("")
+        self._tray_settings.triggered.connect(self.open_settings)
+        font = self._tray_settings.font()
+        font.setBold(True)
+        self._tray_settings.setFont(font)
+        self._tray_menu.addSeparator()
+        self._tray_sleep = self._tray_menu.addAction("")
+        self._tray_sleep.triggered.connect(self._toggle_sleep)
         self._tray_pause = self._tray_menu.addAction("")
         self._tray_pause.triggered.connect(self.toggle_pause)
         self._tray_recall = self._tray_menu.addAction("")
@@ -775,9 +691,27 @@ class PetWindow(QWidget):
 
     def _update_tray_menu(self) -> None:
         if self.tray:
+            self._tray_settings.setText(tr("tray.settings"))
+            self._tray_sleep.setText(tr("menu.wake") if self.pet.state == State.SLEEP else tr("menu.sleep"))
+            self._tray_sleep.setEnabled(not self.pet.paused)
             self._tray_pause.setText(tr("menu.resume") if self.pet.paused else tr("menu.pause"))
             self._tray_recall.setText(tr("tray.recall"))
             self._tray_quit.setText(tr("menu.quit"))
+
+    def _on_tray_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
+        if reason in (QSystemTrayIcon.ActivationReason.Trigger, QSystemTrayIcon.ActivationReason.DoubleClick):
+            self.open_settings()
+
+    def open_settings(self) -> None:
+        if self._settings_window is None:
+            from .settings_window import SettingsWindow
+
+            self._settings_window = SettingsWindow(self)
+        self._settings_window.open()
+
+    def _dialog_parent(self) -> QWidget | None:
+        win = self._settings_window
+        return win if win is not None and win.isVisible() else None
 
     # ----------------------------------------------------------- persist/quit
     def _save(self) -> None:
@@ -794,6 +728,8 @@ class PetWindow(QWidget):
         if self.pet.state == State.DRAG:
             self.pet.end_drag()
         self._save()
+        if self._settings_window is not None:
+            self._settings_window.close()
         if self.tray:
             self.tray.hide()
         self.hide()
