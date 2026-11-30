@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Check tag matches app version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path pet\__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne "${{ github.ref_name }}") {
+            Write-Error "Tag ${{ github.ref_name }} does not match __version__ $version"
+            exit 1
+          }
+
+      - name: Build single-file exe
+        shell: cmd
+        run: |
+          python -m venv .venv
+          build.bat release < nul
+
+      - name: Upload unsigned exe
+        id: unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: DesktopPet-unsigned
+          path: dist/DesktopPet.exe
+          if-no-files-found: error
+
+      - name: Sign with SignPath
+        if: env.SIGNPATH_API_TOKEN != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Use signed exe
+        if: env.SIGNPATH_API_TOKEN != ''
+        shell: pwsh
+        run: Copy-Item signed\DesktopPet.exe dist\DesktopPet.exe -Force
+
+      - name: Write release notes
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist\DesktopPet.exe -Algorithm SHA256).Hash
+          $signed = if ($env:SIGNPATH_API_TOKEN) { "" } else { "`nWindows SmartScreen may warn because the exe is not signed yet: click **More info → Run anyway**.`n" }
+          @"
+          **Download:** ``DesktopPet.exe`` below — a single file, no install needed. Requires Windows 10/11.
+          $signed
+          SHA-256: ``$hash``
+          "@ | Set-Content release-notes.md -Encoding utf8
+
+      - name: Upload exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DesktopPet
+          path: dist/DesktopPet.exe
+
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Desktop Pet ${{ github.ref_name }}
+          body_path: release-notes.md
+          generate_release_notes: true
+          files: dist/DesktopPet.exe

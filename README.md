@@ -44,6 +44,10 @@ Only one instance can run at a time. To stop the pet, right-click its tray icon 
 
 Single-file builds made with PyInstaller are sometimes flagged by antivirus software as a false positive. Signing the exe avoids most of that.
 
+### Releases
+
+Official releases are built by GitHub Actions (`.github/workflows/release.yml`), not on a developer's machine. Pushing a tag such as `v1.0.1` (it must match `__version__` in `pet/__init__.py`) builds `DesktopPet.exe`, signs it when signing is configured, and publishes it on the [Releases](https://github.com/DaeyangTQH/taskbar-pets/releases) page.
+
 ## Usage
 
 | Action | What it does |
@@ -169,6 +173,19 @@ The bundled skins are free assets released under CC0, adapted (cropped and re-pa
 - **Pet Cats Pack** by [LuizMelo](https://luizmelo.itch.io/pet-cat-pack): `pixel_cat_1` … `pixel_cat_6`
 - **Animated Wild Animals** by [ScratchIO](https://opengameart.org/content/animated-wild-animals): fox, bear, deer, boar, rabbit, wolf
 - **Orange Fat Cat** by [megupets](https://opengameart.org/content/orange-fat-cat): `orange_fat_cat`
+
+## Privacy
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. It makes no network connections at all.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (once the project is approved; until then releases are unsigned).
+
+- Committers and reviewers: [DaeyangTQH](https://github.com/DaeyangTQH)
+- Approvers: [DaeyangTQH](https://github.com/DaeyangTQH)
+
+Only release builds produced by the GitHub Actions workflow from this repository are signed.
 
 ## License
 
