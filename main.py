@@ -8,7 +8,7 @@ import traceback
 from logging.handlers import RotatingFileHandler
 
 from pet import APP_DISPLAY_NAME, APP_NAME, __version__
-from pet.paths import bundled_skins_dir, is_frozen, log_dir, settings_path, user_data_dir, user_skins_dir
+from pet.paths import bundled_skins_dir, is_frozen, log_dir, resource_dir, settings_path, user_data_dir, user_skins_dir
 
 log = logging.getLogger(APP_NAME)
 
@@ -51,6 +51,7 @@ def main() -> int:
     sys.excepthook = excepthook
 
     from PySide6.QtCore import QLockFile
+    from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
     from pet.codex import codex_home_pets_dir, imported_pets_dir
@@ -62,6 +63,7 @@ def main() -> int:
     app.setApplicationName(APP_NAME)
     app.setApplicationDisplayName(APP_DISPLAY_NAME)
     app.setQuitOnLastWindowClosed(False)
+    app.setWindowIcon(QIcon(str(resource_dir() / "assets" / "icon.ico")))
 
     user_data_dir().mkdir(parents=True, exist_ok=True)
     lock = QLockFile(str(user_data_dir() / "instance.lock"))

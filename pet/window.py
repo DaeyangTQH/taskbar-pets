@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
 
 from . import APP_DISPLAY_NAME
 from . import platform_windows as plat
+from .paths import resource_dir
 from .animation import AnimationPlayer
 from .behavior import AIRBORNE_STATES, Pet, PressTracker, State
 from .physics import Bounds, Rect, SpriteExtent, compute_bounds, restore_x
@@ -725,6 +726,9 @@ class PetWindow(QWidget):
 
     # -------------------------------------------------------------------- tray
     def _tray_icon(self) -> QIcon:
+        icon_file = resource_dir() / "assets" / "icon.ico"
+        if icon_file.is_file():
+            return QIcon(str(icon_file))
         anim = self.skin.get("idle")
         img = anim.frames[0]
         l, t, r, b = self.skin.content_box
