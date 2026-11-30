@@ -73,6 +73,8 @@ jobs:
           **Download:** ``DesktopPet.exe`` below — a single file, no install needed. Requires Windows 10/11.
           $signed
           SHA-256: ``$hash``
+
+          [Code signing policy](https://github.com/DaeyangTQH/taskbar-pets#code-signing-policy) · [Privacy](https://github.com/DaeyangTQH/taskbar-pets#privacy)
           "@ | Set-Content release-notes.md -Encoding utf8
 
       - name: Upload exe artifact

@@ -11,10 +11,12 @@ if not exist ".venv\Scripts\python.exe" (
     py -3 -m venv .venv || python -m venv .venv || goto :fail
 )
 ".venv\Scripts\python.exe" -m pip install -r requirements-dev.txt || goto :fail
+".venv\Scripts\python.exe" scripts\write_version_info.py build\version_info.txt || goto :fail
 
 ".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --windowed %MODE% ^
     --name DesktopPet ^
     --icon assets\icon.ico ^
+    --version-file build\version_info.txt ^
     --add-data "assets;assets" ^
     --exclude-module PIL ^
     --exclude-module pytest ^
