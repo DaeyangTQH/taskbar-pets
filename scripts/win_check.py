@@ -65,7 +65,7 @@ def find_pet() -> int | None:
 
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     def cb(hwnd, _):
-        if title(hwnd) == "Desktop Pet" and user32.IsWindowVisible(hwnd):
+        if title(hwnd) == "Taskbar Pets" and user32.IsWindowVisible(hwnd):
             found.append(hwnd)
         return True
 
