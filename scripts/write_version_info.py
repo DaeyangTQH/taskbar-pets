@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PRODUCT_NAME = "Taskbar Pets"
-EXE_NAME = "DesktopPet.exe"
+EXE_NAME = "TaskbarPets.exe"
 
 
 def read_version() -> str:

@@ -9,7 +9,7 @@ import logging
 import sys
 from pathlib import Path
 
-from . import APP_NAME
+from . import APP_NAME, LEGACY_APP_NAME
 from .i18n import tr
 from .paths import is_frozen, resource_dir
 
@@ -71,6 +71,26 @@ def set_autostart(enabled: bool) -> None:
         raise AutostartError(str(exc)) from exc
     if is_autostart_enabled() != enabled:
         raise AutostartError(tr("err.registry_mismatch"))
+
+
+def migrate_autostart() -> bool:
+    """Bản cũ bật autostart dưới tên cũ: xoá value cũ, tạo value mới trỏ tới bản đang chạy."""
+    if not IS_WINDOWS:
+        return False
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as key:
+            try:
+                winreg.QueryValueEx(key, LEGACY_APP_NAME)
+            except FileNotFoundError:
+                return False
+            winreg.SetValueEx(key, RUN_VALUE, 0, winreg.REG_SZ, autostart_command())
+            winreg.DeleteValue(key, LEGACY_APP_NAME)
+    except OSError as exc:
+        log.warning("Không chuyển được mục autostart cũ: %s", exc)
+        return False
+    return True
 
 
 # --------------------------------------------------------------------- window

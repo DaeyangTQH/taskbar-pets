@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import APP_NAME
+from . import APP_NAME, LEGACY_APP_NAME
 
 
 def is_frozen() -> bool:
@@ -24,10 +24,17 @@ def bundled_skins_dir() -> Path:
     return resource_dir() / "assets" / "skins"
 
 
-def user_data_dir() -> Path:
+def _local_appdata() -> Path:
     base = os.environ.get("LOCALAPPDATA")
-    root = Path(base) if base else Path.home() / "AppData" / "Local"
-    return root / APP_NAME
+    return Path(base) if base else Path.home() / "AppData" / "Local"
+
+
+def user_data_dir() -> Path:
+    return _local_appdata() / APP_NAME
+
+
+def legacy_user_data_dir() -> Path:
+    return _local_appdata() / LEGACY_APP_NAME
 
 
 def user_skins_dir() -> Path:

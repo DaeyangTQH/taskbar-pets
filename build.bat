@@ -2,8 +2,8 @@
 setlocal
 cd /d "%~dp0"
 
-rem build.bat          -> dist\DesktopPet\DesktopPet.exe (thu muc, khoi dong nhanh)
-rem build.bat release  -> dist\DesktopPet.exe (mot file duy nhat de phat hanh)
+rem build.bat          -> dist\TaskbarPets\TaskbarPets.exe (thu muc, khoi dong nhanh)
+rem build.bat release  -> dist\TaskbarPets.exe (mot file duy nhat de phat hanh)
 set "MODE=--onedir"
 if /i "%~1"=="release" set "MODE=--onefile"
 
@@ -14,7 +14,7 @@ if not exist ".venv\Scripts\python.exe" (
 ".venv\Scripts\python.exe" scripts\write_version_info.py build\version_info.txt || goto :fail
 
 ".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --windowed %MODE% ^
-    --name DesktopPet ^
+    --name TaskbarPets ^
     --icon assets\icon.ico ^
     --version-file build\version_info.txt ^
     --add-data "assets;assets" ^
@@ -24,11 +24,11 @@ if not exist ".venv\Scripts\python.exe" (
 
 echo.
 if "%MODE%"=="--onefile" (
-    echo Build xong: dist\DesktopPet.exe
+    echo Build xong: dist\TaskbarPets.exe
     echo Chi can phat hanh dung file exe nay.
 ) else (
-    echo Build xong: dist\DesktopPet\DesktopPet.exe
-    echo Hay phan phoi CA THU MUC dist\DesktopPet, khong chi rieng file exe.
+    echo Build xong: dist\TaskbarPets\TaskbarPets.exe
+    echo Hay phan phoi CA THU MUC dist\TaskbarPets, khong chi rieng file exe.
 )
 exit /b 0
 
