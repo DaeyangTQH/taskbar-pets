@@ -26,7 +26,8 @@ class Track:
     app: str = ""
 
     def label(self) -> str:
-        return f"{self.title} — {self.artist}" if self.artist else self.title
+        # Chỉ tên bài: với YouTube, "artist" là tên kênh.
+        return self.title
 
 
 class MusicTracker:

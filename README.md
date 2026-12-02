@@ -70,7 +70,7 @@ Click the tray icon, or right-click it and choose **Settings…**, to open the s
 - allow or prevent walking to other screens
 - choose how often the pet talks: off, rarely (10–20 min), sometimes (3–8 min) or often (1–3 min)
 - write your own lines with **Edit lines…**, for all pets or only the current one
-- turn **Say which song is playing** on or off (on by default): the pet names the song each time it changes and notices when the music stops
+- turn **Say which song is playing** on or off (on by default): the pet says the song title (without the artist or channel name) each time it changes and notices when the music stops
 - start the pet with Windows
 
 Changes apply immediately. The tray icon's right-click menu also has **Sleep / Wake up**, **Pause / Resume**, **Bring pet back to the main screen** (useful if the pet gets lost) and **Quit**.
