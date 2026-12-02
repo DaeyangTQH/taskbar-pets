@@ -117,11 +117,11 @@ def build(spec: SkinSpec, out_root: Path) -> Path:
 # ----------------------------------------------------------------- packs
 PET_CATS_CREDIT = (
     "Pet Cats Pack by LuizMelo — https://luizmelo.itch.io/pet-cat-pack\n"
-    "License: Creative Commons Zero (CC0 1.0). Đã cắt/ghép lại để dùng trong Desktop Pet."
+    "License: Creative Commons Zero (CC0 1.0). Đã cắt/ghép lại để dùng trong Taskbar Pets."
 )
 WILD_CREDIT = (
     "Animated Wild Animals by ScratchIO — https://opengameart.org/content/animated-wild-animals\n"
-    "License: CC0. Đã cắt/ghép lại để dùng trong Desktop Pet."
+    "License: CC0. Đã cắt/ghép lại để dùng trong Taskbar Pets."
 )
 PET_CAT_NAMES = {
     1: {"en": "Pixel cat (golden)", "vi": "Mèo pixel vàng"},

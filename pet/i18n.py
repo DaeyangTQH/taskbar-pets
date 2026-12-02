@@ -58,7 +58,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "settings.close": "Close",
         # Dialogs
         "dlg.already_running": "The pet is already running! Open Settings from its icon in the system tray.",
-        "dlg.start_failed": "Could not start Desktop Pet:\n{error}\n\nSee the log at:\n{log_dir}",
+        "dlg.start_failed": "Could not start Taskbar Pets:\n{error}\n\nSee the log at:\n{log_dir}",
         "dlg.skin_failed": "Cannot use skin '{skin}':\n{error}",
         "dlg.import_failed": "Could not import the skin:\n{error}",
         "dlg.imported": "Imported and switched to skin '{name}'.",
@@ -151,7 +151,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "settings.general": "Chung",
         "settings.close": "Đóng",
         "dlg.already_running": "Pet đang chạy rồi! Mở Cài đặt từ biểu tượng của pet ở khay hệ thống.",
-        "dlg.start_failed": "Không khởi động được Desktop Pet:\n{error}\n\nXem log tại:\n{log_dir}",
+        "dlg.start_failed": "Không khởi động được Taskbar Pets:\n{error}\n\nXem log tại:\n{log_dir}",
         "dlg.skin_failed": "Không dùng được skin '{skin}':\n{error}",
         "dlg.import_failed": "Không nhập được skin:\n{error}",
         "dlg.imported": "Đã nhập và chuyển sang skin '{name}'.",

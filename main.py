@@ -1,4 +1,4 @@
-"""Entry point của Desktop Pet."""
+"""Entry point của Taskbar Pets."""
 
 from __future__ import annotations
 
