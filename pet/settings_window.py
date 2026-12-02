@@ -24,7 +24,7 @@ from . import i18n
 from . import platform_windows as plat
 from .codex import ID_PREFIX as CODEX_ID_PREFIX
 from .i18n import tr
-from .settings import SIZE_CHOICES, SPEED_CHOICES
+from .settings import SIZE_CHOICES, SPEECH_CHOICES, SPEED_CHOICES
 from .skins import skin_display_name
 
 if TYPE_CHECKING:
@@ -131,6 +131,18 @@ class SettingsWindow(QWidget):
         self.cross_check.setEnabled(len(QGuiApplication.screens()) > 1)
         self.cross_check.toggled.connect(pw.set_cross_screens)
         form.addRow(self.cross_check)
+
+        self.speech_combo = QComboBox()
+        for choice in SPEECH_CHOICES:
+            self.speech_combo.addItem(tr(f"speech.{choice}"), choice)
+        self.speech_combo.setCurrentIndex(max(0, self.speech_combo.findData(s.speech_frequency)))
+        self.speech_combo.activated.connect(lambda _i: pw.set_speech(self.speech_combo.currentData()))
+        speech_row = QHBoxLayout()
+        speech_row.addWidget(self.speech_combo, 1)
+        edit_quotes = QPushButton(tr("menu.edit_quotes"))
+        edit_quotes.clicked.connect(pw.open_quotes_editor)
+        speech_row.addWidget(edit_quotes)
+        form.addRow(tr("menu.speech"), speech_row)
 
         self.autostart_check = QCheckBox(tr("menu.autostart"))
         self.autostart_check.setChecked(s.autostart)

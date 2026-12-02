@@ -14,6 +14,7 @@ from PySide6.QtGui import QImage
 
 from .animation import AnimationSpec
 from .i18n import localized, tr
+from .quotes import MAX_QUOTES_BYTES, QUOTES_FILE
 
 log = logging.getLogger(__name__)
 
@@ -281,6 +282,13 @@ def skin_display_name(path: Path) -> str | None:
     return localized(name)
 
 
+def copy_quotes(source: Path, target: Path) -> None:
+    """Chép quotes.json đi kèm skin (nếu có và không quá lớn)."""
+    src = source / QUOTES_FILE
+    if src.is_file() and src.stat().st_size <= MAX_QUOTES_BYTES:
+        shutil.copy2(src, target / QUOTES_FILE)
+
+
 def import_skin(source: Path, user_root: Path, reserved_ids: set[str] = frozenset()) -> Skin:
     """Kiểm tra skin ở `source` rồi chép manifest + PNG vào `user_root/<id>`.
 
@@ -309,6 +317,7 @@ def import_skin(source: Path, user_root: Path, reserved_ids: set[str] = frozense
             (staging / anim_name).mkdir()
             for f in (source / anim_name).glob("*.png"):
                 shutil.copy2(f, staging / anim_name / f.name)
+        copy_quotes(source, staging)
         if target.exists():
             shutil.rmtree(target)
         staging.rename(target)

@@ -6,9 +6,10 @@ A small desktop pet for Windows 10/11 that walks, runs, sleeps and jumps on top 
 
 - Transparent, always-on-top window with no taskbar button; clicks on empty areas pass through to the apps behind it
 - Drag the pet around, click it for a reaction, right-click to make it jump
+- Now and then the pet says something in a speech bubble, in its own voice or with a classic quote or proverb
 - Settings window opened from the system tray icon
 - Walks across taskbars on multiple monitors (per-monitor DPI aware)
-- 13 bundled pixel-art skins, plus support for [Codex pets](https://codex-pets.net/)
+- 7 bundled pixel-art skins, plus support for [Codex pets](https://codex-pets.net/)
 - English and Vietnamese UI
 - Fully offline: no network access, no telemetry, no admin rights needed
 
@@ -66,6 +67,8 @@ Click the tray icon, or right-click it and choose **Settings…**, to open the s
 - change size (64–160 px) and speed (0.5×–2×)
 - switch language: Auto (follows the Windows display language), English or Tiếng Việt
 - allow or prevent walking to other screens
+- choose how often the pet talks: off, rarely (10–20 min), sometimes (3–8 min) or often (1–3 min)
+- write your own lines with **Edit lines…**, for all pets or only the current one
 - start the pet with Windows
 
 Changes apply immediately. The tray icon's right-click menu also has **Sleep / Wake up**, **Pause / Resume**, **Bring pet back to the main screen** (useful if the pet gets lost) and **Quit**.
@@ -119,6 +122,19 @@ my_cat/
 - Optional `work`, `review` and `look` animations are played now and then instead of `idle` while the pet stands still.
 - Frames are sorted naturally (`2.png` comes before `10.png`).
 
+### Giving a pet its own voice
+
+Put a `quotes.json` next to `manifest.json` (or next to `pet.json` for a Codex pet):
+
+```json
+{
+  "en": ["Awoooo!", "Is the moon out yet?"],
+  "vi": ["Huuuu!", "Trăng lên chưa nhỉ?"]
+}
+```
+
+About 70% of what the pet says then comes from this file and the rest from the shared lines in `assets/quotes.json`. A language missing from the file uses only the shared lines. Each line can be up to 160 characters. The file is copied along when you import the skin, and `scripts/convert_packs.py` keeps it when it rebuilds a bundled skin.
+
 Import the folder with **Import skin from folder…**, or copy it into `%LOCALAPPDATA%\DesktopPet\skins` yourself.
 
 ## Where data is stored
@@ -131,6 +147,8 @@ Everything the app writes lives in `%LOCALAPPDATA%\DesktopPet`:
 | `logs\desktop_pet.log` | log file, useful when reporting a bug |
 | `skins\` | skins you imported |
 | `codex-pets\` | Codex pets you imported |
+| `quotes\all.txt` | your own lines for every pet, one per line |
+| `quotes\pets\<skin id>.txt` | your own lines for one pet |
 
 "Start with Windows" adds a value named `DesktopPet` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; turning the option off removes it.
 
@@ -141,6 +159,9 @@ main.py                 entry point: logging, single instance, starts the window
 pet/
   window.py             transparent window, drawing, mouse, tray icon
   settings_window.py    settings window opened from the tray
+  bubble.py             speech bubble window
+  quotes.py             quote loading, user lines, no-repeat picking and when to speak
+  quotes_window.py      editor for the user's own lines
   behavior.py           state machine (idle, walk, run, sleep, jump, fall, drag, react, fidget)
   physics.py            movement, gravity and taskbar bounds
   animation.py          frame timing
@@ -152,6 +173,7 @@ pet/
   paths.py              resource and user-data paths
 assets/
   icon.ico              app icon
+  quotes.json           shared lines every pet can say, per language
   skins/                bundled skins (each with a CREDITS.txt)
 scripts/                developer tools (see below)
 ```
@@ -166,15 +188,14 @@ These need the dev dependencies: `.venv\Scripts\python -m pip install -r require
 
 ### Adding a language
 
-Add a new table to `STRINGS` in `pet/i18n.py` with the same keys and `{placeholders}` as the English one, and add the language to `LANGUAGES`. Skin names can get a translation by adding the language code to their `name` map.
+Add a new table to `STRINGS` in `pet/i18n.py` with the same keys and `{placeholders}` as the English one, and add the language to `LANGUAGES`. Add a list of lines for the new language code in `assets/quotes.json` too (languages without one use the English lines). Skin names can get a translation by adding the language code to their `name` map.
 
 ## Credits
 
 The bundled skins are free assets released under CC0, adapted (cropped and re-packed) for this app:
 
-- **Pet Cats Pack** by [LuizMelo](https://luizmelo.itch.io/pet-cat-pack): `pixel_cat_1` … `pixel_cat_6`
+- **Pet Cats Pack** by [LuizMelo](https://luizmelo.itch.io/pet-cat-pack): `pixel_cat_1`
 - **Animated Wild Animals** by [ScratchIO](https://opengameart.org/content/animated-wild-animals): fox, bear, deer, boar, rabbit, wolf
-- **Orange Fat Cat** by [megupets](https://opengameart.org/content/orange-fat-cat): `orange_fat_cat`
 
 ## Privacy
 

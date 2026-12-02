@@ -22,7 +22,8 @@ from PySide6.QtGui import QImage
 from . import paths
 from .animation import AnimationSpec
 from .i18n import tr
-from .skins import Animation, Skin, SkinError, _content_box
+from .quotes import MAX_QUOTES_BYTES, QUOTES_FILE
+from .skins import Animation, Skin, SkinError, _content_box, copy_quotes
 
 log = logging.getLogger(__name__)
 
@@ -277,6 +278,7 @@ def import_codex_folder(source: Path, target_root: Path | None = None) -> Skin:
     try:
         shutil.copy2(source / "pet.json", staging / "pet.json")
         shutil.copy2(source / meta["sheet"], staging / meta["sheet"])
+        copy_quotes(source, staging)
         return _install(staging, target_root)
     except Exception:
         shutil.rmtree(staging, ignore_errors=True)
@@ -323,6 +325,10 @@ def import_codex_zip(zip_path: Path, target_root: Path | None = None) -> Skin:
         try:
             (staging / "pet.json").write_bytes(zf.read(manifest_info))
             (staging / meta["sheet"]).write_bytes(zf.read(sheet_info))
+            quotes_name = str(folder / QUOTES_FILE) if folder.parts else QUOTES_FILE
+            quotes_info = next((i for i in infos if i.filename == quotes_name), None)
+            if quotes_info is not None and quotes_info.file_size <= MAX_QUOTES_BYTES:
+                (staging / QUOTES_FILE).write_bytes(zf.read(quotes_info))
             return _install(staging, target_root)
         except Exception:
             shutil.rmtree(staging, ignore_errors=True)

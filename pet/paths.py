@@ -34,6 +34,10 @@ def user_skins_dir() -> Path:
     return user_data_dir() / "skins"
 
 
+def user_quotes_dir() -> Path:
+    return user_data_dir() / "quotes"
+
+
 def settings_path() -> Path:
     return user_data_dir() / "settings.json"
 

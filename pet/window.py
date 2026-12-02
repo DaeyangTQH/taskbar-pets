@@ -34,10 +34,12 @@ from . import APP_DISPLAY_NAME
 from . import i18n
 from . import platform_windows as plat
 from .i18n import tr
-from .paths import resource_dir
+from .paths import resource_dir, user_quotes_dir
 from .animation import AnimationPlayer
 from .behavior import AIRBORNE_STATES, Pet, PressTracker, State
+from .bubble import SpeechBubble
 from .physics import Bounds, Rect, SpriteExtent, compute_bounds, restore_x
+from .quotes import QUOTES_FILE, Chatter, QuoteLibrary, load_quotes
 from .settings import DEFAULT_SKIN, LastPosition, Settings, save_settings
 from .codex import import_codex_folder, import_codex_zip, imported_pets_dir, is_codex_pet
 from .skins import Skin, SkinError, discover_skins, import_skin, load_skin
@@ -52,6 +54,7 @@ PAUSED_INTERVAL_MS = 250
 HOUSEKEEPING_MS = 1000
 TOPMOST_EVERY_N = 2
 FAST_STATES = frozenset({State.WALK, State.RUN, State.JUMP, State.FALL, State.DRAG})
+TALK_STATES = frozenset({State.IDLE, State.FIDGET})
 EFFECT_SPACE = 0.45  # khoảng trống phía trên sprite cho tim / Zzz, theo tỉ lệ kích thước
 
 
@@ -143,6 +146,14 @@ class PetWindow(QWidget):
         self._settings_window = None
         self._quitting = False
         self._housekeeping_count = 0
+        self.bubble = SpeechBubble()
+        self.quotes = QuoteLibrary(
+            load_quotes(resource_dir() / "assets" / QUOTES_FILE), user_quotes_dir(), fallback=i18n.FALLBACK
+        )
+        self.quotes.only_mine = settings.only_my_quotes
+        self._load_skin_quotes(self.skin)
+        self._quotes_window = None
+        self.chatter = Chatter(settings.speech_frequency)
 
         self.clock = QElapsedTimer()
         self.clock.start()
@@ -239,6 +250,13 @@ class PetWindow(QWidget):
         y = round(self.pet.body.y - a.y())
         if self.x() != x or self.y() != y:
             self.move(x, y)
+        self._place_bubble(x, y)
+
+    def _place_bubble(self, x: int, y: int) -> None:
+        if not self.bubble.active:
+            return
+        head = self._head_point()
+        self.bubble.place(x + head.x(), y + head.y(), self.screen_.geometry())
 
     def _set_screen(self, screen: QScreen) -> None:
         if screen is not self.screen_:
@@ -326,6 +344,10 @@ class PetWindow(QWidget):
 
         if self._update_particles(dt):
             needs_paint = True
+
+        if self.chatter.update(dt, self._can_talk()):
+            self.say()
+        self.bubble.tick(dt)
 
         self._apply_geometry()
         if needs_paint:
@@ -495,11 +517,48 @@ class PetWindow(QWidget):
 
     def pet_click(self) -> None:
         was_sleeping = self.pet.state == State.SLEEP
-        self.pet.click()
+        reacted = self.pet.click()
         if was_sleeping:
             self._spawn("!", 0.22, 0.8)
         self._spawn_hearts(2 if was_sleeping else 3)
+        if reacted and self.settings.speech_frequency != "off" and self.chatter.on_click():
+            self.say()
         self._adjust_interval()
+
+    # ----------------------------------------------------------------- speech
+    def _can_talk(self) -> bool:
+        return (
+            self.settings.speech_frequency != "off"
+            and not self.pet.paused
+            and not self.tracker.pressed
+            and self.pet.state in TALK_STATES
+        )
+
+    def _load_skin_quotes(self, skin: Skin) -> None:
+        self.quotes.set_skin(skin.id, load_quotes(skin.path / QUOTES_FILE))
+
+    def set_only_my_quotes(self, enabled: bool) -> None:
+        self.settings.only_my_quotes = enabled
+        self.quotes.only_mine = enabled
+        self._save()
+
+    def open_quotes_editor(self) -> None:
+        if self._quotes_window is None:
+            from .quotes_window import QuotesWindow
+
+            self._quotes_window = QuotesWindow(self)
+        self._quotes_window.open()
+
+    def _refresh_quotes_window(self) -> None:
+        if self._quotes_window is not None and self._quotes_window.isVisible():
+            self._quotes_window.refresh()
+
+    def say(self, text: str | None = None) -> None:
+        text = text or self.quotes.next(i18n.current_language())
+        if not text:
+            return
+        self.bubble.say(text)
+        self._apply_geometry()
 
     def pet_jump(self) -> None:
         if self.pet.jump():
@@ -516,6 +575,7 @@ class PetWindow(QWidget):
         self.pet.set_paused(not self.pet.paused)
         if self.pet.paused:
             self.particles = [p for p in self.particles if p.kind == "heart"]
+            self.bubble.dismiss()
         self.clock.restart()
         self._apply_geometry()
         self.update()
@@ -538,10 +598,18 @@ class PetWindow(QWidget):
         self.settings.cross_screens = enabled
         self._save()
 
+    def set_speech(self, frequency: str) -> None:
+        self.settings.speech_frequency = frequency
+        self.chatter.set_frequency(frequency)
+        if frequency == "off":
+            self.bubble.dismiss()
+        self._save()
+
     def set_language(self, choice: str) -> None:
         self.settings.language = choice
         i18n.set_language(choice)
         self._update_tray_menu()
+        self._refresh_quotes_window()
         self._save()
 
     def set_skin(self, skin_id: str) -> None:
@@ -564,6 +632,9 @@ class PetWindow(QWidget):
         self.settings.skin_id = skin.id
         self.player = AnimationPlayer(skin.specs)
         self.pet.set_fidgets(skin.fidgets)
+        self._load_skin_quotes(skin)
+        self.bubble.dismiss()
+        self._refresh_quotes_window()
         self._last_serial = -1
         self._relayout()
         if self.tray:
@@ -730,10 +801,13 @@ class PetWindow(QWidget):
         if self.pet.state == State.DRAG:
             self.pet.end_drag()
         self._save()
+        if self._quotes_window is not None:
+            self._quotes_window.close()
         if self._settings_window is not None:
             self._settings_window.close()
         if self.tray:
             self.tray.hide()
+        self.bubble.dismiss()
         self.hide()
         QApplication.quit()
 

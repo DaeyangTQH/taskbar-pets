@@ -2,11 +2,11 @@
 
 Mỗi skin: cắt sprite sheet thành frame, crop chung theo hộp bao của mọi frame, đặt
 vào khung vuông (chân sát đáy), tự tính foot_anchor, ghi manifest.json + CREDITS.txt.
+File quotes.json viết tay trong thư mục skin được giữ lại khi tạo lại skin.
 
 Nguồn (đều CC0):
   - Pet Cats Pack — LuizMelo: https://luizmelo.itch.io/pet-cat-pack
   - Animated Wild Animals — ScratchIO: https://opengameart.org/content/animated-wild-animals
-  - Orange Fat Cat — megupets: https://opengameart.org/content/orange-fat-cat
 
 Chạy:  python scripts/convert_packs.py [thư_mục_downloads] [thư_mục_skins_đích]
 """
@@ -53,10 +53,6 @@ def strip(path: Path, frame_w: int, pick: slice | list[int] | None = None) -> li
     return [frames[i] for i in pick]
 
 
-def files(folder: Path, pattern: str = "*.png") -> list[Image.Image]:
-    return [Image.open(p).convert("RGBA") for p in sorted(folder.glob(pattern))]
-
-
 def visible_box(img: Image.Image, threshold: int = 1):
     return img.getchannel("A").point(lambda v: 255 if v >= threshold else 0).getbbox()
 
@@ -85,9 +81,13 @@ def build(spec: SkinSpec, out_root: Path) -> Path:
         return canvas
 
     out = out_root / spec.id
+    quotes_file = out / "quotes.json"
+    quotes = quotes_file.read_bytes() if quotes_file.is_file() else None
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
+    if quotes is not None:
+        quotes_file.write_bytes(quotes)
 
     manifest = {
         "id": spec.id,
@@ -123,23 +123,14 @@ WILD_CREDIT = (
     "Animated Wild Animals by ScratchIO — https://opengameart.org/content/animated-wild-animals\n"
     "License: CC0. Đã cắt/ghép lại để dùng trong Desktop Pet."
 )
-ORANGE_CREDIT = (
-    "Orange Fat Cat by megupets (megupets.com) — https://opengameart.org/content/orange-fat-cat\n"
-    "License: CC0 (public domain). Đã thu nhỏ/ghép lại để dùng trong Desktop Pet."
-)
 PET_CAT_NAMES = {
     1: {"en": "Pixel cat (golden)", "vi": "Mèo pixel vàng"},
-    2: {"en": "Pixel cat (black)", "vi": "Mèo pixel đen"},
-    3: {"en": "Pixel cat (white)", "vi": "Mèo pixel trắng"},
-    4: {"en": "Pixel cat (tabby)", "vi": "Mèo pixel mướp"},
-    5: {"en": "Pixel cat (gray)", "vi": "Mèo pixel xám"},
-    6: {"en": "Pixel cat (brown)", "vi": "Mèo pixel nâu"},
 }
 
 
 def pet_cat_specs(root: Path) -> list[SkinSpec]:
     specs = []
-    for n in range(1, 7):
+    for n in PET_CAT_NAMES:
         d = root / "pet_cats_pack" / "Pet Cats Pack" / f"Cat-{n}"
         if not d.is_dir():
             continue
@@ -230,33 +221,10 @@ def wild_specs(root: Path) -> list[SkinSpec]:
     return specs
 
 
-def orange_cat_spec(root: Path) -> list[SkinSpec]:
-    d = root / "orange_fat_cat" / "Orange Fat Cat"
-    if not d.is_dir():
-        return []
-    jump = files(d / "Jump")
-    return [
-        SkinSpec(
-            "orange_fat_cat",
-            {"en": "Chubby orange cat", "vi": "Mèo cam mập"},
-            "right",
-            False,
-            ORANGE_CREDIT,
-            {
-                "idle": Anim(files(d / "Idle"), 3),
-                "walk": Anim(files(d / "Walk"), 20),
-                "run": Anim(files(d / "Walk"), 30),
-                "jump": Anim(jump[:6], 12, loop=False),
-                "fall": Anim(jump[6:], 10),
-            },
-        )
-    ]
-
-
 def main() -> None:
     downloads = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "downloads"
     out_root = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "assets" / "skins"
-    specs = pet_cat_specs(downloads) + wild_specs(downloads) + orange_cat_spec(downloads)
+    specs = pet_cat_specs(downloads) + wild_specs(downloads)
     if not specs:
         print(f"Không thấy bộ sprite nào trong {downloads}")
         sys.exit(1)
