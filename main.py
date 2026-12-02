@@ -8,7 +8,17 @@ import traceback
 from logging.handlers import RotatingFileHandler
 
 from pet import APP_DISPLAY_NAME, APP_NAME, __version__
-from pet.paths import bundled_skins_dir, is_frozen, log_dir, resource_dir, settings_path, user_data_dir, user_skins_dir
+from pet.migrate import migrate_user_data
+from pet.paths import (
+    bundled_skins_dir,
+    is_frozen,
+    legacy_user_data_dir,
+    log_dir,
+    resource_dir,
+    settings_path,
+    user_data_dir,
+    user_skins_dir,
+)
 
 log = logging.getLogger(APP_NAME)
 
@@ -42,8 +52,22 @@ def show_fatal(message: str) -> None:
 
 
 def main() -> int:
+    try:
+        migrated = migrate_user_data(user_data_dir(), legacy_user_data_dir())
+        migrate_error = None
+    except OSError as exc:
+        migrated, migrate_error = None, exc
     setup_logging()
     log.info("%s %s khởi động (frozen=%s)", APP_NAME, __version__, is_frozen())
+    if migrated:
+        log.info("Đã chuyển dữ liệu cũ (%s): %s -> %s", migrated, legacy_user_data_dir(), user_data_dir())
+    if migrate_error:
+        log.error("Không chuyển được dữ liệu cũ từ %s: %s", legacy_user_data_dir(), migrate_error)
+
+    from pet import platform_windows as plat
+
+    if plat.migrate_autostart():
+        log.info("Đã chuyển mục khởi động cùng Windows sang tên mới")
 
     def excepthook(exc_type, exc, tb):
         log.critical("Lỗi không xử lý:\n%s", "".join(traceback.format_exception(exc_type, exc, tb)))

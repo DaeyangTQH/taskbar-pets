@@ -42,14 +42,14 @@ Only one instance can run at a time. To stop the pet, right-click its tray icon 
 
 | Command | Output | Notes |
 |---|---|---|
-| `build.bat release` | `dist\DesktopPet.exe` | One self-contained file (~47 MB), the one to publish. Starts in about 3 seconds because it unpacks itself to a temporary folder on every launch. |
-| `build.bat` | `dist\DesktopPet\DesktopPet.exe` | A folder; starts in about 1 second. Ship the **whole `dist\DesktopPet` folder**, not just the exe: it needs the `_internal` folder next to it. |
+| `build.bat release` | `dist\TaskbarPets.exe` | One self-contained file (~47 MB), the one to publish. Starts in about 3 seconds because it unpacks itself to a temporary folder on every launch. |
+| `build.bat` | `dist\TaskbarPets\TaskbarPets.exe` | A folder; starts in about 1 second. Ship the **whole `dist\TaskbarPets` folder**, not just the exe: it needs the `_internal` folder next to it. |
 
 Single-file builds made with PyInstaller are sometimes flagged by antivirus software as a false positive. Signing the exe avoids most of that.
 
 ### Releases
 
-Official releases are built by GitHub Actions (`.github/workflows/release.yml`), not on a developer's machine. Pushing a tag such as `v1.0.1` (it must match `__version__` in `pet/__init__.py`) builds `DesktopPet.exe`, signs it when signing is configured, and publishes it on the [Releases](https://github.com/DaeyangTQH/taskbar-pets/releases) page.
+Official releases are built by GitHub Actions (`.github/workflows/release.yml`), not on a developer's machine. Pushing a tag such as `v1.0.1` (it must match `__version__` in `pet/__init__.py`) builds `TaskbarPets.exe`, signs it when signing is configured, and publishes it on the [Releases](https://github.com/DaeyangTQH/taskbar-pets/releases) page.
 
 ## Usage
 
@@ -78,7 +78,7 @@ Changes apply immediately. The tray icon's right-click menu also has **Sleep / W
 The app can read pets made for the Codex desktop pet format (`pet.json` + a spritesheet atlas, v1 and v2).
 
 - Pets installed for Codex in `%USERPROFILE%\.codex\pets` (or `%CODEX_HOME%\pets`) are detected automatically.
-- To add a pet downloaded from [codex-pets.net](https://codex-pets.net/), open **Settings…** from the tray icon and click **Import Codex pet (.zip)…**. Imported pets are stored in `%LOCALAPPDATA%\DesktopPet\codex-pets`.
+- To add a pet downloaded from [codex-pets.net](https://codex-pets.net/), open **Settings…** from the tray icon and click **Import Codex pet (.zip)…**. Imported pets are stored in `%LOCALAPPDATA%\TaskbarPets\codex-pets`.
 - You can also import an unpacked pet folder with **Import skin from folder…**.
 - Every atlas row is used: idle, running left/right (walk and run), waving (click), jumping, failed (drag), waiting (sleep). While standing still the pet sometimes plays the **Running** (working) and **Review** rows, and on v2 atlases the **Look around** rows, turning its head the way it faces.
 
@@ -135,11 +135,11 @@ Put a `quotes.json` next to `manifest.json` (or next to `pet.json` for a Codex p
 
 About 70% of what the pet says then comes from this file and the rest from the shared lines in `assets/quotes.json`. A language missing from the file uses only the shared lines. Each line can be up to 160 characters. The file is copied along when you import the skin, and `scripts/convert_packs.py` keeps it when it rebuilds a bundled skin.
 
-Import the folder with **Import skin from folder…**, or copy it into `%LOCALAPPDATA%\DesktopPet\skins` yourself.
+Import the folder with **Import skin from folder…**, or copy it into `%LOCALAPPDATA%\TaskbarPets\skins` yourself.
 
 ## Where data is stored
 
-Everything the app writes lives in `%LOCALAPPDATA%\DesktopPet`:
+Everything the app writes lives in `%LOCALAPPDATA%\TaskbarPets`:
 
 | Path | Content |
 |---|---|
@@ -150,7 +150,9 @@ Everything the app writes lives in `%LOCALAPPDATA%\DesktopPet`:
 | `quotes\all.txt` | your own lines for every pet, one per line |
 | `quotes\pets\<skin id>.txt` | your own lines for one pet |
 
-"Start with Windows" adds a value named `DesktopPet` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; turning the option off removes it.
+"Start with Windows" adds a value named `TaskbarPets` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; turning the option off removes it.
+
+Versions up to 1.1.0 were called `DesktopPet`. On first start, a newer version moves `%LOCALAPPDATA%\DesktopPet` to `%LOCALAPPDATA%\TaskbarPets` (or copies it, if the old version is still running) and replaces the old `DesktopPet` startup entry with the new one. Quit the old version before starting the new one, then delete the old `DesktopPet.exe`.
 
 ## Project structure
 

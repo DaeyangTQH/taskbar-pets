@@ -44,8 +44,8 @@ jobs:
         id: unsigned
         uses: actions/upload-artifact@v4
         with:
-          name: DesktopPet-unsigned
-          path: dist/DesktopPet.exe
+          name: TaskbarPets-unsigned
+          path: dist/TaskbarPets.exe
           if-no-files-found: error
 
       - name: Sign with SignPath
@@ -63,15 +63,15 @@ jobs:
       - name: Use signed exe
         if: env.SIGNPATH_API_TOKEN != ''
         shell: pwsh
-        run: Copy-Item signed\DesktopPet.exe dist\DesktopPet.exe -Force
+        run: Copy-Item signed\TaskbarPets.exe dist\TaskbarPets.exe -Force
 
       - name: Write release notes
         shell: pwsh
         run: |
-          $hash = (Get-FileHash dist\DesktopPet.exe -Algorithm SHA256).Hash
+          $hash = (Get-FileHash dist\TaskbarPets.exe -Algorithm SHA256).Hash
           $signed = if ($env:SIGNPATH_API_TOKEN) { "" } else { "`nWindows SmartScreen may warn because the exe is not signed yet: click **More info → Run anyway**.`n" }
           @"
-          **Download:** ``DesktopPet.exe`` below — a single file, no install needed. Requires Windows 10/11.
+          **Download:** ``TaskbarPets.exe`` below — a single file, no install needed. Requires Windows 10/11.
           $signed
           SHA-256: ``$hash``
 
@@ -81,8 +81,8 @@ jobs:
       - name: Upload exe artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DesktopPet
-          path: dist/DesktopPet.exe
+          name: TaskbarPets
+          path: dist/TaskbarPets.exe
 
       - name: Create GitHub release
         if: startsWith(github.ref, 'refs/tags/')
@@ -91,4 +91,4 @@ jobs:
           name: Taskbar Pets ${{ github.ref_name }}
           body_path: release-notes.md
           generate_release_notes: true
-          files: dist/DesktopPet.exe
+          files: dist/TaskbarPets.exe
