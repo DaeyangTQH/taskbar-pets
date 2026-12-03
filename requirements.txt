@@ -1,3 +1,9 @@
 # Tested on Windows 11 with Python 3.11.9 and exactly these versions.
 # PySide6-Essentials has QtCore/QtGui/QtWidgets and is much smaller than the full PySide6.
 PySide6-Essentials==6.12.0
+# Windows media API, used to read the song that is playing (no network access).
+winrt-runtime==4.2.1; sys_platform == "win32"
+winrt-Windows.Foundation==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Foundation.Collections==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Media.Control==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Storage.Streams==4!10.0.28000.2957; sys_platform == "win32"

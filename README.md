@@ -7,6 +7,7 @@ A small desktop pet for Windows 10/11 that walks, runs, sleeps and jumps on top 
 - Transparent, always-on-top window with no taskbar button; clicks on empty areas pass through to the apps behind it
 - Drag the pet around, click it for a reaction, right-click to make it jump
 - Now and then the pet says something in a speech bubble, in its own voice or with a classic quote or proverb
+- Tells you which song is playing (Spotify, YouTube Music, YouTube in a browser, any app that shows up in the Windows media controls)
 - Settings window opened from the system tray icon
 - Walks across taskbars on multiple monitors (per-monitor DPI aware)
 - 7 bundled pixel-art skins, plus support for [Codex pets](https://codex-pets.net/)
@@ -69,6 +70,7 @@ Click the tray icon, or right-click it and choose **Settings…**, to open the s
 - allow or prevent walking to other screens
 - choose how often the pet talks: off, rarely (10–20 min), sometimes (3–8 min) or often (1–3 min)
 - write your own lines with **Edit lines…**, for all pets or only the current one
+- turn **Say which song is playing** on or off (on by default): the pet says the song title (without the artist or channel name) each time it changes and notices when the music stops
 - start the pet with Windows
 
 Changes apply immediately. The tray icon's right-click menu also has **Sleep / Wake up**, **Pause / Resume**, **Bring pet back to the main screen** (useful if the pet gets lost) and **Quit**.
@@ -164,6 +166,7 @@ pet/
   bubble.py             speech bubble window
   quotes.py             quote loading, user lines, no-repeat picking and when to speak
   quotes_window.py      editor for the user's own lines
+  media.py              song that is playing, read from the Windows media controls
   behavior.py           state machine (idle, walk, run, sleep, jump, fall, drag, react, fidget)
   physics.py            movement, gravity and taskbar bounds
   animation.py          frame timing
@@ -201,7 +204,7 @@ The bundled skins are free assets released under CC0, adapted (cropped and re-pa
 
 ## Privacy
 
-This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. It makes no network connections at all.
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. It makes no network connections at all. The song title shown in the speech bubble is read locally from Windows and is never stored or sent anywhere.
 
 ## Code signing policy
 

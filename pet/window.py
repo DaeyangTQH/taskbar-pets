@@ -38,6 +38,7 @@ from .paths import resource_dir, user_quotes_dir
 from .animation import AnimationPlayer
 from .behavior import AIRBORNE_STATES, Pet, PressTracker, State
 from .bubble import SpeechBubble
+from .media import MediaWatcher, MusicTracker
 from .physics import Bounds, Rect, SpriteExtent, compute_bounds, restore_x
 from .quotes import QUOTES_FILE, Chatter, QuoteLibrary, load_quotes
 from .settings import DEFAULT_SKIN, LastPosition, Settings, save_settings
@@ -55,6 +56,7 @@ HOUSEKEEPING_MS = 1000
 TOPMOST_EVERY_N = 2
 FAST_STATES = frozenset({State.WALK, State.RUN, State.JUMP, State.FALL, State.DRAG})
 TALK_STATES = frozenset({State.IDLE, State.FIDGET})
+MUSIC_STOPPED_LINES = 3  # số câu "music.stopped.N" trong i18n
 EFFECT_SPACE = 0.45  # khoảng trống phía trên sprite cho tim / Zzz, theo tỉ lệ kích thước
 
 
@@ -154,6 +156,8 @@ class PetWindow(QWidget):
         self._load_skin_quotes(self.skin)
         self._quotes_window = None
         self.chatter = Chatter(settings.speech_frequency)
+        self.media = MediaWatcher()
+        self.music = MusicTracker()
 
         self.clock = QElapsedTimer()
         self.clock.start()
@@ -179,6 +183,7 @@ class PetWindow(QWidget):
         plat.ensure_topmost(int(self.winId()))
         self.timer.start(SLOW_INTERVAL_MS)
         self.housekeeping.start(HOUSEKEEPING_MS)
+        self.media.start()
         log.info("Pet started on screen %s", self.screen_.name())
 
     def available_skins(self) -> dict[str, Path]:
@@ -347,6 +352,7 @@ class PetWindow(QWidget):
 
         if self.chatter.update(dt, self._can_talk()):
             self.say()
+        self._update_music(dt)
         self.bubble.tick(dt)
 
         self._apply_geometry()
@@ -548,6 +554,25 @@ class PetWindow(QWidget):
 
             self._quotes_window = QuotesWindow(self)
         self._quotes_window.open()
+
+    def _update_music(self, dt: float) -> None:
+        if not self.settings.announce_music:
+            return
+        event = self.music.update(dt, self.media.current)
+        if event is None or self.pet.paused:
+            return
+        kind, track = event
+        if kind == "playing":
+            text = tr("music.playing", track=track.label())
+        else:
+            text = tr(f"music.stopped.{random.randint(1, MUSIC_STOPPED_LINES)}")
+        self.chatter.said()
+        self.say(text)
+
+    def set_announce_music(self, enabled: bool) -> None:
+        self.settings.announce_music = enabled
+        self.music.reset()
+        self._save()
 
     def _refresh_quotes_window(self) -> None:
         if self._quotes_window is not None and self._quotes_window.isVisible():
@@ -798,6 +823,7 @@ class PetWindow(QWidget):
         self._quitting = True
         self.timer.stop()
         self.housekeeping.stop()
+        self.media.stop()
         if self.pet.state == State.DRAG:
             self.pet.end_drag()
         self._save()

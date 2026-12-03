@@ -43,6 +43,7 @@ class Settings:
     cross_screens: bool = True
     speech_frequency: str = "sometimes"
     only_my_quotes: bool = False
+    announce_music: bool = True
     language: str = "auto"
     last_position: LastPosition | None = field(default=None)
 
@@ -73,7 +74,7 @@ class Settings:
             lo, hi = FLOOR_OFFSET_RANGE
             s.floor_offset_px = int(min(max(offset, lo), hi))
 
-        for key in ("autostart", "sound_enabled", "cross_screens", "only_my_quotes"):
+        for key in ("autostart", "sound_enabled", "cross_screens", "only_my_quotes", "announce_music"):
             val = data.get(key)
             if isinstance(val, bool):
                 setattr(s, key, val)

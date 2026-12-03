@@ -144,6 +144,11 @@ class SettingsWindow(QWidget):
         speech_row.addWidget(edit_quotes)
         form.addRow(tr("menu.speech"), speech_row)
 
+        self.music_check = QCheckBox(tr("menu.announce_music"))
+        self.music_check.setChecked(s.announce_music)
+        self.music_check.toggled.connect(pw.set_announce_music)
+        form.addRow(self.music_check)
+
         self.autostart_check = QCheckBox(tr("menu.autostart"))
         self.autostart_check.setChecked(s.autostart)
         self.autostart_check.setEnabled(plat.IS_WINDOWS)
